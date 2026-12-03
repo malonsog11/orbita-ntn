@@ -286,6 +286,19 @@
   #rate { display: inline-block; margin-top: 5px; padding: 2px 10px; border-radius: 4px; background: rgba(3,8,20,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 1; color: hsl(var(--hue) 60% 88%); }
   .eco #cart > div, .eco #rate { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(3,8,20,.78); }
 
+
+  /* ---- Letreros ilustrados en lugar de tipografía ---- */
+  #amount, #rate, #unit, .lb { font-size: 0; line-height: 0; text-shadow: none; }
+  #amount canvas, #rate canvas, #unit canvas, .lb canvas { display: block; }
+  #cart > div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 10px 14px 6px; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><defs><linearGradient id='m' x2='0' y2='1'><stop offset='0' stop-color='%23233248'/><stop offset='.5' stop-color='%23121b2a'/><stop offset='1' stop-color='%230a1019'/></linearGradient></defs><rect x='1' y='1' width='198' height='58' rx='4' fill='url(%23m)' stroke='%237d93b0' stroke-width='1.5'/><rect x='6' y='6' width='188' height='48' rx='2' fill='%23020509' stroke='%23000' stroke-width='1'/><g fill='%239fb2c8' stroke='%23384a60' stroke-width='.6'><circle cx='3.6' cy='3.6' r='1.6'/><circle cx='196.4' cy='3.6' r='1.6'/><circle cx='3.6' cy='56.4' r='1.6'/><circle cx='196.4' cy='56.4' r='1.6'/></g></svg>") center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: 0 6px 18px rgba(0,0,0,.55); }
+  #cart > div::before, #cart > div::after { content: ''; position: absolute; top: -40px; height: 40px; width: 3px; background: linear-gradient(90deg, #4a5a70, #b8c8da, #4a5a70); }
+  #cart > div::before { left: 18px; } #cart > div::after { right: 18px; }
+  #unit { margin: 0; padding: 3px 6px 2px; margin-top: 4px; background: linear-gradient(#c88a2a, #8a5410); border-radius: 2px; box-shadow: inset 0 1px 0 rgba(255,230,180,.5), 0 1px 0 #000; }
+  #unit canvas { filter: brightness(.25) saturate(0); }
+  #rate { display: inline-block; padding: 5px 8px; margin-top: 6px; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><defs><linearGradient id='m' x2='0' y2='1'><stop offset='0' stop-color='%23233248'/><stop offset='.5' stop-color='%23121b2a'/><stop offset='1' stop-color='%230a1019'/></linearGradient></defs><rect x='1' y='1' width='198' height='58' rx='4' fill='url(%23m)' stroke='%237d93b0' stroke-width='1.5'/><rect x='6' y='6' width='188' height='48' rx='2' fill='%23020509' stroke='%23000' stroke-width='1'/><g fill='%239fb2c8' stroke='%23384a60' stroke-width='.6'><circle cx='3.6' cy='3.6' r='1.6'/><circle cx='196.4' cy='3.6' r='1.6'/><circle cx='3.6' cy='56.4' r='1.6'/><circle cx='196.4' cy='56.4' r='1.6'/></g></svg>") center / 100% 100% no-repeat; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #biome, #spores { display: flex; align-items: center; gap: 2px; padding: 5px 7px; border-radius: 0; border: 0; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><defs><linearGradient id='m' x2='0' y2='1'><stop offset='0' stop-color='%23233248'/><stop offset='.5' stop-color='%23121b2a'/><stop offset='1' stop-color='%230a1019'/></linearGradient></defs><rect x='1' y='1' width='198' height='58' rx='4' fill='url(%23m)' stroke='%237d93b0' stroke-width='1.5'/><rect x='6' y='6' width='188' height='48' rx='2' fill='%23020509' stroke='%23000' stroke-width='1'/><g fill='%239fb2c8' stroke='%23384a60' stroke-width='.6'><circle cx='3.6' cy='3.6' r='1.6'/><circle cx='196.4' cy='3.6' r='1.6'/><circle cx='3.6' cy='56.4' r='1.6'/><circle cx='196.4' cy='56.4' r='1.6'/></g></svg>") center / 100% 100% no-repeat; opacity: 1; }
+  .eco #cart > div, .eco #rate { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><defs><linearGradient id='m' x2='0' y2='1'><stop offset='0' stop-color='%23233248'/><stop offset='.5' stop-color='%23121b2a'/><stop offset='1' stop-color='%230a1019'/></linearGradient></defs><rect x='1' y='1' width='198' height='58' rx='4' fill='url(%23m)' stroke='%237d93b0' stroke-width='1.5'/><rect x='6' y='6' width='188' height='48' rx='2' fill='%23020509' stroke='%23000' stroke-width='1'/><g fill='%239fb2c8' stroke='%23384a60' stroke-width='.6'><circle cx='3.6' cy='3.6' r='1.6'/><circle cx='196.4' cy='3.6' r='1.6'/><circle cx='3.6' cy='56.4' r='1.6'/><circle cx='196.4' cy='56.4' r='1.6'/></g></svg>") center / 100% 100% no-repeat; }
+
   /* Ahorro de batería: sin animaciones infinitas que obligan a repintar (sombras, pulsos, flujo) */
   .eco #prestige.ok, .eco .tnode.ok::after, .eco #tdeco i, .eco .lk.flow, .eco .lvls li.next b, .eco .tnode.sel .tring .bg { animation: none !important; }
   .eco .tnode.ok::after { opacity: .7; transform: scale(1.05); }
@@ -320,7 +333,7 @@
       <div class="row"><span>Efectos visuales</span><button class="opt" data-k="lowfx">Altos</button></div>
       <div class="row"><span>Números flotantes al tocar</span><button class="opt" data-k="nofloat">Sí</button></div>
       <div class="row"><span>Ahorro de batería</span><button class="opt" data-k="eco">Sí</button></div>
-      <div class="row"><span>Versión</span><span>2</span></div>
+      <div class="row"><span>Versión</span><span>3</span></div>
       <h3>Zona peligrosa</h3>
       <button class="card" id="wipe" style="--h:0; border-color: hsl(0 80% 55% / .6)"><div class="ico" data-ic="borrar"></div><div class="info"><div class="name" style="color:#ff8080">Reiniciar todo</div><div class="sub">Borra absolutamente toda la partida: datos, espectro, árbol, estadísticas y ajustes. No se puede deshacer.</div></div></button>
     </div>
@@ -845,6 +858,32 @@ function drawDynamic(now, dt) {
     cx.fillStyle = `hsla(${S.hueBase},100%,85%,${f.a})`; cx.fillText(f.t, f.x, f.y - 14); }
 }
 
+
+// ====== Letreros de LEDs: el texto del HUD se dibuja punto a punto, sin tipografías ======
+const GLY = { '0':'0E11131519110E','1':'040C040404040E','2':'0E110102040 81F'.replace(' ',''),'3':'1F020402011 10E'.replace(' ',''),'4':'02060A121F0202','5':'1F101E0101110E','6':'0608101E11110E','7':'1F010204080808','8':'0E11110E11110E','9':'0E11110F01020C',
+  A:'0E11111F111111',B:'1E11111E11111E',C:'0E11101010110E',D:'1C121111111 21C'.replace(' ',''),E:'1F10101E10101F',F:'1F10101E101010',G:'0E1110171111 0F'.replace(' ',''),H:'1111111F111111',I:'0E04040404040E',J:'0702020202120C',
+  K:'11121418141211',L:'1010101010101F',M:'111B1515111111',N:'11111915131111',O:'0E11111111110E',P:'1E11111E101010',Q:'0E11111115120D',R:'1E11111E141211',S:'0F10100E01011E',T:'1F040404040404',
+  U:'1111111111110E',V:'11111111110A04',W:'1111111515150A',X:'11110A040A1111',Y:'1111110A040404',Z:'1F01020408101F',
+  '.':'0000000000000C','/':'00010204081000','·':'0000000C0C0000','×':'00110A040A1100','+':'0004041F040400','-':'0000001F000000',' ':'00000000000000' };
+const NARROW = { '.': [2, 3], '·': [1, 3], ' ': [0, 2] }; // [desplazamiento, ancho] de los signos estrechos
+const plain = t => t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function led(el, text, px, hue, sat = 100) {
+  text = plain(text); const k = text + '|' + px + '|' + hue; if (el._led === k) return; el._led = k;
+  let c = el.querySelector('canvas'); if (!c) { el.textContent = ''; c = document.createElement('canvas'); el.appendChild(c); }
+  const chars = [...text], cols = chars.reduce((a, ch) => a + (NARROW[ch] ? NARROW[ch][1] : 6), 0) - 1, d = Math.min(2, devicePixelRatio || 1);
+  c.width = Math.max(1, cols * px * d); c.height = 7 * px * d; c.style.width = cols * px + 'px'; c.style.height = 7 * px + 'px';
+  const g = c.getContext('2d'); g.scale(d, d); let x0 = 0;
+  for (const ch of chars) {
+    const hex = GLY[ch] || GLY[' '], [off, w] = NARROW[ch] || [0, 6];
+    for (let r = 0; r < 7; r++) { const row = parseInt(hex.substr(r * 2, 2), 16);
+      for (let cc = 0; cc < Math.min(5, w); cc++) { const on = row >> (4 - cc - off) & 1, x = x0 + (cc + .5) * px, y = (r + .5) * px;
+        if (on) { g.fillStyle = `hsla(${hue},${sat}%,60%,.35)`; g.beginPath(); g.arc(x, y, px * .62, 0, 6.28); g.fill();
+          g.fillStyle = `hsl(${hue},${sat}%,82%)`; g.beginPath(); g.arc(x, y, px * .38, 0, 6.28); g.fill(); }
+        else { g.fillStyle = 'rgba(140,170,210,.07)'; g.beginPath(); g.arc(x, y, px * .3, 0, 6.28); g.fill(); } } }
+    x0 += w * px;
+  }
+}
+
 // ====== UI ======
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.bar:not(.auto) button').forEach(b => b.onclick = () => { document.querySelectorAll('.bar:not(.auto) button').forEach(x => x.classList.remove('on')); b.classList.add('on'); buyAmt = b.dataset.b; });
@@ -1051,10 +1090,15 @@ const biomeName = () => BIOMES[S.biome % BIOMES.length] + (S.biome >= BIOMES.len
 
 function ui() {
   document.documentElement.style.setProperty('--hue', S.hueBase);
-  $('amount').textContent = fmt(S.n);
-  const r = totalRate(); if (r > NEG) $('rate').textContent = fmt(r) + ' /s  ·  toque ' + fmt(tapVal());
-  $('biome').innerHTML = ic('globo', 's') + biomeName();
-  $('spores').innerHTML = S.sporesTot > NEG ? ic('espectro', 's') + fmt(S.spores) + ' MHz · ×' + fmt(sporeMult()) : '';
+  const hh = S.hueBase;
+  led($('amount'), fmt(S.n), 4.2, hh);
+  const r = totalRate(); led($('rate'), r > NEG ? fmt(r) + '/S · TOQUE ' + fmt(tapVal()) : 'TOCA PARA TRANSMITIR', 1.7, hh, 60);
+  led($('unit'), 'DATOS TRANSMITIDOS', 1.3, 38);
+  if (!$('biome').querySelector('.lb')) $('biome').innerHTML = ic('globo', 's') + '<span class="lb"></span>';
+  led($('biome').querySelector('.lb'), biomeName(), 1.5, hh, 70);
+  $('spores').hidden = S.sporesTot === NEG;
+  if (!$('spores').querySelector('.lb')) $('spores').innerHTML = ic('espectro', 's') + '<span class="lb"></span>';
+  if (S.sporesTot > NEG) led($('spores').querySelector('.lb'), fmt(S.spores) + ' MHZ ×' + fmt(sporeMult()), 1.5, 30);
   UPS.forEach((u, i) => { const b = upEls[i], c = u.c(S.ups[u.id]), ok = S.n >= c;
     b.querySelector('.name').textContent = u.n; b.querySelector('.sub').textContent = u.d;
     b.querySelector('.own').textContent = S.ups[u.id]; b.querySelector('.cost').textContent = fmt(c);
