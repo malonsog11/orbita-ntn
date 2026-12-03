@@ -302,9 +302,18 @@
 
   /* letreros de LEDs para todo el texto */
   .led { display: inline; }
-  .led i { display: inline-block; height: .826em; margin: .12em .42em .12em 0; vertical-align: -.08em; background: currentColor; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+  .led { filter: drop-shadow(0 1px 0 rgba(0,0,0,.85)); } .led i { display: inline-block; height: .826em; margin: .12em .42em .12em 0; vertical-align: -.08em; background: currentColor; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
   .led i:last-child { margin-right: 0; }
   .name .led i { margin-right: .5em; }
+
+
+  /* rótulos de cinta estampada: letras en relieve sobre cinta de plástico */
+  .card .name .led, h3 .led, #tdetail .name .led, .tname .led { display: inline-block; padding: .26em .55em .22em; border-radius: 2px; color: #f4f7fb !important;
+    background: linear-gradient(hsl(var(--h, var(--hue)) 55% 24%), hsl(var(--h, var(--hue)) 60% 13%)); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.6);
+    clip-path: polygon(0 4%, 3% 0, 97% 2%, 100% 0, 100% 96%, 97% 100%, 3% 98%, 0 100%); }
+  h3 .led { --h: var(--hue); }
+  .card .name, #tdetail .name { line-height: 1.5; }
+  .card .name .led i { margin-right: .45em; }
 
   /* Ahorro de batería: sin animaciones infinitas que obligan a repintar (sombras, pulsos, flujo) */
   .eco #prestige.ok, .eco .tnode.ok::after, .eco #tdeco i, .eco .lk.flow, .eco .lvls li.next b, .eco .tnode.sel .tring .bg { animation: none !important; }
@@ -340,7 +349,7 @@
       <div class="row"><span>Efectos visuales</span><button class="opt" data-k="lowfx">Altos</button></div>
       <div class="row"><span>Números flotantes al tocar</span><button class="opt" data-k="nofloat">Sí</button></div>
       <div class="row"><span>Ahorro de batería</span><button class="opt" data-k="eco">Sí</button></div>
-      <div class="row"><span>Versión</span><span>4</span></div>
+      <div class="row"><span>Versión</span><span>5</span></div>
       <h3>Zona peligrosa</h3>
       <button class="card" id="wipe" style="--h:0; border-color: hsl(0 80% 55% / .6)"><div class="ico" data-ic="borrar"></div><div class="info"><div class="name" style="color:#ff8080">Reiniciar todo</div><div class="sub">Borra absolutamente toda la partida: datos, espectro, árbol, estadísticas y ajustes. No se puede deshacer.</div></div></button>
     </div>
@@ -1147,7 +1156,9 @@ function maskFor(w) {
   for (const ch of chars) { const hex = GLY[ch] || GLY['?'], [off, wd] = NARROW[ch] || [0, 6];
     for (let r = 0; r < 7; r++) { const row = parseInt(hex.substr(r * 2, 2), 16);
       for (let cc = 0; cc < Math.min(5, wd); cc++) { const on = row >> (4 - cc - off) & 1;
-        g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.13)'; g.beginPath(); g.arc(x0 + (cc + .5) * DOTPX, (r + .5) * DOTPX, DOTPX * (on ? .44 : .3), 0, 6.28); g.fill(); } }
+        if (!on) continue; g.fillStyle = '#fff'; const x = x0 + cc * DOTPX, y = r * DOTPX;
+        g.fillRect(x - .6, y - .6, DOTPX + 1.2, DOTPX + 1.2); // píxeles unidos: trazo continuo, como letra estampada
+      } }
     x0 += wd * DOTPX; }
   m = { url: `url(${c.toDataURL()})`, cols }; if (wordMask.size > 3000) wordMask.clear(); wordMask.set(w, m); return m;
 }
