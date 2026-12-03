@@ -299,6 +299,13 @@
   #biome, #spores { display: flex; align-items: center; gap: 2px; padding: 5px 7px; border-radius: 0; border: 0; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><defs><linearGradient id='m' x2='0' y2='1'><stop offset='0' stop-color='%23233248'/><stop offset='.5' stop-color='%23121b2a'/><stop offset='1' stop-color='%230a1019'/></linearGradient></defs><rect x='1' y='1' width='198' height='58' rx='4' fill='url(%23m)' stroke='%237d93b0' stroke-width='1.5'/><rect x='6' y='6' width='188' height='48' rx='2' fill='%23020509' stroke='%23000' stroke-width='1'/><g fill='%239fb2c8' stroke='%23384a60' stroke-width='.6'><circle cx='3.6' cy='3.6' r='1.6'/><circle cx='196.4' cy='3.6' r='1.6'/><circle cx='3.6' cy='56.4' r='1.6'/><circle cx='196.4' cy='56.4' r='1.6'/></g></svg>") center / 100% 100% no-repeat; opacity: 1; }
   .eco #cart > div, .eco #rate { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><defs><linearGradient id='m' x2='0' y2='1'><stop offset='0' stop-color='%23233248'/><stop offset='.5' stop-color='%23121b2a'/><stop offset='1' stop-color='%230a1019'/></linearGradient></defs><rect x='1' y='1' width='198' height='58' rx='4' fill='url(%23m)' stroke='%237d93b0' stroke-width='1.5'/><rect x='6' y='6' width='188' height='48' rx='2' fill='%23020509' stroke='%23000' stroke-width='1'/><g fill='%239fb2c8' stroke='%23384a60' stroke-width='.6'><circle cx='3.6' cy='3.6' r='1.6'/><circle cx='196.4' cy='3.6' r='1.6'/><circle cx='3.6' cy='56.4' r='1.6'/><circle cx='196.4' cy='56.4' r='1.6'/></g></svg>") center / 100% 100% no-repeat; }
 
+
+  /* letreros de LEDs para todo el texto */
+  .led { display: inline; }
+  .led i { display: inline-block; height: .826em; margin: .12em .42em .12em 0; vertical-align: -.08em; background: currentColor; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+  .led i:last-child { margin-right: 0; }
+  .name .led i { margin-right: .5em; }
+
   /* Ahorro de batería: sin animaciones infinitas que obligan a repintar (sombras, pulsos, flujo) */
   .eco #prestige.ok, .eco .tnode.ok::after, .eco #tdeco i, .eco .lk.flow, .eco .lvls li.next b, .eco .tnode.sel .tring .bg { animation: none !important; }
   .eco .tnode.ok::after { opacity: .7; transform: scale(1.05); }
@@ -333,7 +340,7 @@
       <div class="row"><span>Efectos visuales</span><button class="opt" data-k="lowfx">Altos</button></div>
       <div class="row"><span>Números flotantes al tocar</span><button class="opt" data-k="nofloat">Sí</button></div>
       <div class="row"><span>Ahorro de batería</span><button class="opt" data-k="eco">Sí</button></div>
-      <div class="row"><span>Versión</span><span>3</span></div>
+      <div class="row"><span>Versión</span><span>4</span></div>
       <h3>Zona peligrosa</h3>
       <button class="card" id="wipe" style="--h:0; border-color: hsl(0 80% 55% / .6)"><div class="ico" data-ic="borrar"></div><div class="info"><div class="name" style="color:#ff8080">Reiniciar todo</div><div class="sub">Borra absolutamente toda la partida: datos, espectro, árbol, estadísticas y ajustes. No se puede deshacer.</div></div></button>
     </div>
@@ -864,8 +871,10 @@ const GLY = { '0':'0E11131519110E','1':'040C040404040E','2':'0E110102040 81F'.re
   A:'0E11111F111111',B:'1E11111E11111E',C:'0E11101010110E',D:'1C121111111 21C'.replace(' ',''),E:'1F10101E10101F',F:'1F10101E101010',G:'0E1110171111 0F'.replace(' ',''),H:'1111111F111111',I:'0E04040404040E',J:'0702020202120C',
   K:'11121418141211',L:'1010101010101F',M:'111B1515111111',N:'11111915131111',O:'0E11111111110E',P:'1E11111E101010',Q:'0E11111115120D',R:'1E11111E141211',S:'0F10100E01011E',T:'1F040404040404',
   U:'1111111111110E',V:'11111111110A04',W:'1111111515150A',X:'11110A040A1111',Y:'1111110A040404',Z:'1F01020408101F',
-  '.':'0000000000000C','/':'00010204081000','·':'0000000C0C0000','×':'00110A040A1100','+':'0004041F040400','-':'0000001F000000',' ':'00000000000000' };
-const NARROW = { '.': [2, 3], '·': [1, 3], ' ': [0, 2] }; // [desplazamiento, ancho] de los signos estrechos
+  '.':'0000000000000C','/':'00010204081000','·':'0000000C0C0000','×':'00110A040A1100','+':'0004041F040400','-':'0000001F000000',':':'000C0C000C0C00',',':'00000000000C04'.slice(0,12)+'08','(':'02040808080402',')':'08040202020408','%':'18190204081303',
+  '?':'0E110102040004','!':'04040404040004','¿':'0400040810110E','¡':'04000404040404','✓':'00010202140800','⋯':'00000015000000','…':'00000000000015','Ω':'0E1111110A0A1B',
+  '=':'00001F001F0000','>':'08040201020408','<':'02040810080402',"'":'04040800000000','"':'0A0A0000000000','—':'0000001F000000','?':'0E110102040004',' ':'00000000000000' };
+const NARROW = { '.': [1, 3], '·': [1, 3], ' ': [0, 2], ':': [1, 3], ',': [1, 3], "'": [1, 3], '!': [2, 2], '¡': [2, 2] }; // [desplazamiento, ancho] de los signos estrechos
 const plain = t => t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function led(el, text, px, hue, sat = 100) {
   text = plain(text); const k = text + '|' + px + '|' + hue; if (el._led === k) return; el._led = k;
@@ -1126,6 +1135,37 @@ function ui() {
   $('psub').textContent = p > NEG ? `Ganarías ${fmt(p)} MHz · nueva región` : `Necesitas ${fmt(7)} datos totales`;
   $('prestige').classList.toggle('ok', p > NEG); $('prestige').classList.toggle('no', p === NEG);
 }
+
+
+// ====== Todo el texto de la app se convierte en letreros de LEDs ======
+// cada palabra se dibuja una vez como máscara de puntos; el color lo pone el CSS (currentColor)
+const wordMask = new Map(), DOTPX = 6;
+function maskFor(w) {
+  let m = wordMask.get(w); if (m) return m;
+  const chars = [...w], cols = Math.max(1, chars.reduce((a, ch) => a + (NARROW[ch] ? NARROW[ch][1] : 6), 0) - 1);
+  const c = document.createElement('canvas'); c.width = cols * DOTPX; c.height = 7 * DOTPX; const g = c.getContext('2d'); let x0 = 0;
+  for (const ch of chars) { const hex = GLY[ch] || GLY['?'], [off, wd] = NARROW[ch] || [0, 6];
+    for (let r = 0; r < 7; r++) { const row = parseInt(hex.substr(r * 2, 2), 16);
+      for (let cc = 0; cc < Math.min(5, wd); cc++) { const on = row >> (4 - cc - off) & 1;
+        g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.13)'; g.beginPath(); g.arc(x0 + (cc + .5) * DOTPX, (r + .5) * DOTPX, DOTPX * (on ? .44 : .3), 0, 6.28); g.fill(); } }
+    x0 += wd * DOTPX; }
+  m = { url: `url(${c.toDataURL()})`, cols }; if (wordMask.size > 3000) wordMask.clear(); wordMask.set(w, m); return m;
+}
+function ledNode(tn) {
+  const raw = tn.nodeValue, p = tn.parentNode; if (!p || !raw.trim()) return;
+  p._lc ||= new Map(); let sp = p._lc.get(raw);
+  if (!sp) { sp = document.createElement('span'); sp.className = 'led'; sp.setAttribute('aria-label', raw);
+    for (const w of plain(raw).split(/\s+/).filter(Boolean)) { const m = maskFor(w), e = document.createElement('i');
+      e.style.cssText = `width:${(m.cols * .118).toFixed(3)}em;-webkit-mask-image:${m.url};mask-image:${m.url}`; sp.appendChild(e); }
+    if (/^\s/.test(raw)) sp.style.marginLeft = '.42em'; if (/\s$/.test(raw)) sp.style.marginRight = '.42em';
+    if (p._lc.size > 6) p._lc.clear(); p._lc.set(raw, sp); }
+  if (sp.parentNode && sp.parentNode !== p) sp = sp.cloneNode(true);
+  p.replaceChild(sp, tn);
+}
+function ledAll(root) { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; while (tw.nextNode()) list.push(tw.currentNode); list.forEach(ledNode); }
+const ledObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') ledNode(m.target);
+  else m.addedNodes.forEach(n => n.nodeType === 3 ? ledNode(n) : n.nodeType === 1 && n.className !== 'led' && ledAll(n)); } });
+['app', 'toast'].forEach(id => { ledAll($(id)); ledObs.observe($(id), { childList: true, subtree: true, characterData: true }); });
 
 // ====== Bucle ======
 let last = performance.now(), uiAcc = 0, saveAcc = 0;
