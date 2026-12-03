@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Órbita">
+<meta name="theme-color" content="#030712">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Órbita · Red no terrestre</title>
+<style>
+  :root { --hue: 160; --acc: hsl(var(--hue) 90% 65%); --bg: #030712; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.09); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: #ece8f4; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  #stage { position: relative; flex: 0 0 48%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 16px 0; text-align: center; pointer-events: none; }
+  #amount { font-size: 34px; font-weight: 800; letter-spacing: -.5px; text-shadow: 0 0 18px hsl(var(--hue) 90% 50% / .6); font-variant-numeric: tabular-nums; }
+  #rate { font-size: 13px; opacity: .7; margin-top: 2px; }
+  #biome { position: absolute; bottom: 8px; left: 12px; font-size: 11px; opacity: .55; pointer-events: none; }
+  #spores { position: absolute; bottom: 8px; right: 12px; font-size: 11px; opacity: .75; pointer-events: none; color: #ffc6e6; }
+  #panel { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px calc(env(safe-area-inset-bottom) + 16px);
+    background: linear-gradient(#0c0a14, #030712); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; }
+  .bar { display: flex; gap: 6px; margin-bottom: 10px; }
+  .bar button { flex: 1; }
+  button { font: inherit; color: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px; }
+  button.on { border-color: var(--acc); color: var(--acc); }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; opacity: .45; margin: 14px 4px 6px; font-weight: 600; }
+  .card { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 7px; overflow: hidden; transition: transform .08s; }
+  .card:active { transform: scale(.97); }
+  .card .fill { position: absolute; inset: 0; width: 0; background: hsl(var(--h) 80% 55% / .12); transition: width .2s; pointer-events: none; }
+  .card.ok { border-color: hsl(var(--h) 80% 60% / .6); box-shadow: 0 0 14px hsl(var(--h) 80% 50% / .15) inset; }
+  .card.no { opacity: .55; }
+  .ico { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px;
+    background: radial-gradient(circle, hsl(var(--h) 80% 55% / .45), transparent 70%); position: relative; }
+  .info { flex: 1; min-width: 0; position: relative; }
+  .name { font-weight: 700; font-size: 15px; }
+  .sub { font-size: 12px; opacity: .6; margin-top: 1px; }
+  .right { text-align: right; position: relative; }
+  .own { font-size: 20px; font-weight: 800; color: hsl(var(--h) 85% 70%); font-variant-numeric: tabular-nums; }
+  .cost { font-size: 12px; opacity: .8; }
+  .ms { height: 3px; background: rgba(255,255,255,.08); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .ms i { display: block; height: 100%; background: hsl(var(--h) 85% 65%); }
+  #prestige { --h: 320; margin-top: 12px; }
+  #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 80px); transform: translate(-50%, -20px); opacity: 0;
+    background: rgba(20,16,32,.92); border: 1px solid var(--acc); padding: 10px 16px; border-radius: 14px; font-size: 14px;
+    transition: all .35s; pointer-events: none; z-index: 9; text-align: center; max-width: 85%; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .locked .name { letter-spacing: 2px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 10px; background: rgba(255,255,255,.04); border-radius: 14px; padding: 3px; }
+  .tabs button { flex: 1; border: 0; background: none; padding: 9px 2px; font-size: 13px; font-weight: 600; white-space: nowrap; opacity: .55; position: relative; }
+  .tabs button.on { background: rgba(255,255,255,.09); opacity: 1; }
+  #dot { position: absolute; top: 6px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: #ff7ac6; box-shadow: 0 0 8px #ff7ac6; display: none; }
+  #spav { text-align: center; padding: 14px 0 6px; }
+  #spav b { font-size: 28px; color: #ffc6e6; text-shadow: 0 0 16px rgba(255,120,200,.6); display: block; }
+  #spav small { opacity: .55; font-size: 12px; }
+  .node { margin-left: calc(var(--d) * 22px); width: calc(100% - var(--d) * 22px); position: relative; overflow: visible; }
+  .node .fill { border-radius: 12px; overflow: hidden; }
+  .node::before { content: ''; position: absolute; left: -12px; top: -8px; bottom: 50%; width: 10px; border-left: 2px solid hsl(var(--h) 70% 60% / .35); border-bottom: 2px solid hsl(var(--h) 70% 60% / .35); border-bottom-left-radius: 8px; }
+  .node[style*="--d:0"]::before { display: none; }
+  .row { display: flex; justify-content: space-between; padding: 11px 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .row span:first-child { opacity: .65; }
+  .row { align-items: center; }
+  [hidden] { display: none !important; }
+  .auto button { font-size: 13px; white-space: nowrap; padding: 8px 4px; }
+  .opt { padding: 6px 14px; min-width: 96px; color: var(--acc); }
+  .row span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* ---- Estilo ilustrado ---- */
+  :root { --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+  .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .ic.s { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; margin-right: 5px; stroke-width: 2; }
+  .ic.big { width: 26px; height: 26px; display: inline-block; vertical-align: -4px; margin-right: 6px; }
+  .ico { color: hsl(var(--h) 75% 74%); background: radial-gradient(circle at 50% 45%, hsl(var(--h) 70% 50% / .22), transparent 72%);
+    border: 1px solid hsl(var(--h) 60% 65% / .28); width: 42px; height: 42px; flex-basis: 42px; }
+  .ico::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 1px dashed hsl(var(--h) 60% 65% / .18); }
+  .name { font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: .1px; }
+  #amount { font-family: var(--serif); font-weight: 600; font-size: 38px; }
+  #rate, #biome, #spores { font-style: italic; font-family: var(--serif); font-size: 13px; }
+  #biome .ic, #spores .ic { display: inline-block; }
+  h3 { font-family: var(--serif); font-variant: small-caps; text-transform: none; font-size: 15px; letter-spacing: 2px; font-weight: 600; opacity: .55; }
+  .tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--serif); font-size: 15px; }
+  .tabs button span[data-ic] .ic { width: 18px; height: 18px; stroke-width: 1.7; }
+  .auto button { font-family: var(--serif); font-size: 14px; }
+  .auto em, .opt { font-style: italic; }
+  .auto em { color: var(--acc); }
+  #toast { font-family: var(--serif); font-size: 15px; }
+  .ico .ic { width: 28px; height: 28px; }
+  #dot { top: 4px; right: 4px; }
+  #spav b { font-family: var(--serif); font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .row span:first-child { font-family: var(--serif); font-size: 15px; }
+  .cost { font-family: var(--serif); font-style: italic; }
+
+  /* ---- Ornamentación ---- */
+  #panel { background: var(--grain), radial-gradient(120% 60% at 50% 0%, #1a1424 0%, #0d0a14 55%, #08070c 100%); border-top: 1px solid rgba(201,180,138,.35);
+    box-shadow: 0 -1px 0 rgba(0,0,0,.6), inset 0 1px 0 rgba(255,240,210,.06); }
+  #panel::before { content: ''; display: block; height: 6px; margin: -4px 30% 10px; border-radius: 3px; background: rgba(201,180,138,.25); }
+  h3 { display: flex; align-items: center; gap: 10px; color: #d8c49c; opacity: .8; margin: 18px 2px 8px; }
+  h3::before, h3::after { content: ''; flex: 1; height: 10px; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'><path d='M0 5 H104 M104 5 L109 1 L114 5 L109 9 Z' fill='none' stroke='%23c9b48a' stroke-width='1'/><circle cx='98' cy='5' r='1.2' fill='%23c9b48a'/><circle cx='92' cy='5' r='.8' fill='%23c9b48a'/></svg>") center / 100% 100% no-repeat; opacity: .6; }
+  h3::before { transform: scaleX(-1); }
+  .card { background: var(--grain), linear-gradient(160deg, hsl(var(--h) 25% 14% / .9), hsl(var(--h) 20% 8% / .95)); border-color: hsl(var(--h) 40% 50% / .22);
+    box-shadow: inset 0 1px 0 rgba(255,240,210,.06), 0 2px 6px rgba(0,0,0,.35); }
+  .card::after { content: ''; position: absolute; inset: 3px; border: 1px solid hsl(var(--h) 50% 70% / .1); border-radius: 9px; pointer-events: none; }
+  .card .art { position: absolute; right: -14px; top: 50%; width: 96px; height: 96px; transform: translateY(-50%) rotate(-14deg); color: hsl(var(--h) 60% 70%); opacity: .07; pointer-events: none; }
+  .card .art .ic { width: 100%; height: 100%; stroke-width: 1; }
+  .card.ok .art { opacity: .13; }
+  .ico { box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 0 0 4px hsl(var(--h) 55% 60% / .25), inset 0 0 12px hsl(var(--h) 70% 50% / .25); background: radial-gradient(circle at 40% 35%, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%) 75%); }
+  .tabs { background: var(--grain), rgba(0,0,0,.3); border: 1px solid rgba(201,180,138,.15); }
+  .tabs button.on { background: linear-gradient(rgba(255,240,210,.1), rgba(255,240,210,.04)); box-shadow: inset 0 0 0 1px rgba(201,180,138,.3); color: #f0e2c4; }
+  .bar button, .opt { background: linear-gradient(rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+  #cart { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  #cart .fl { width: 54px; height: 22px; color: hsl(var(--hue) 70% 70% / .7); }
+  #cart .fl.r { transform: scaleX(-1); }
+  #cart .fl svg { width: 100%; height: 100%; }
+  #unit { font-family: var(--serif); font-variant: small-caps; letter-spacing: 3px; font-size: 12px; opacity: .6; margin-top: -4px; }
+  #prestige { background: var(--grain), linear-gradient(160deg, #3a1a3a, #170a18); border-color: rgba(255,150,220,.35); }
+  #prestige.ok { animation: glow 2.4s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 22px rgba(255,120,210,.35), inset 0 0 14px rgba(255,120,210,.2); } }
+
+  /* ---- Más color y más detalle ---- */
+  #panel { background: var(--grain), radial-gradient(130% 55% at 50% 0%, hsl(var(--hue) 55% 18%) 0%, hsl(calc(var(--hue) + 40) 40% 9%) 60%, #0a0710 100%); border-top: 2px solid hsl(var(--hue) 70% 55% / .6); }
+  .card { background: var(--grain), linear-gradient(150deg, hsl(var(--h) 65% 26% / .95), hsl(calc(var(--h) + 25) 55% 12% / .97)); border: 1.5px solid hsl(var(--h) 85% 60% / .55);
+    box-shadow: inset 0 1px 0 hsl(var(--h) 100% 85% / .15), inset 0 -10px 20px rgba(0,0,0,.25), 0 3px 8px rgba(0,0,0,.4); }
+  .card.ok { border-color: hsl(var(--h) 100% 65%); box-shadow: 0 0 16px hsl(var(--h) 100% 55% / .35), inset 0 0 18px hsl(var(--h) 100% 55% / .18); }
+  .card.no { opacity: .7; filter: saturate(.55); }
+  .card .fill { background: linear-gradient(90deg, hsl(var(--h) 100% 60% / .1), hsl(var(--h) 100% 65% / .28)); }
+  .card .name { color: hsl(var(--h) 70% 92%); text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+  .card .sub { color: hsl(var(--h) 40% 80%); opacity: .8; }
+  .own { color: hsl(var(--h) 100% 74%); text-shadow: 0 0 10px hsl(var(--h) 100% 55% / .5); }
+  .card .art { opacity: .12; color: hsl(var(--h) 100% 75%); }
+  .card.ok .art { opacity: .2; }
+  .frame { position: absolute; inset: 3px; pointer-events: none; background: hsl(var(--h) 95% 75%); opacity: .8;
+    -webkit-mask: var(--ctl) top left / 22px 22px no-repeat, var(--ctr) top right / 22px 22px no-repeat, var(--cbl) bottom left / 22px 22px no-repeat, var(--cbr) bottom right / 22px 22px no-repeat, var(--cmid) top center / 40px 8px no-repeat, var(--cmid) bottom center / 40px 8px no-repeat;
+            mask: var(--ctl) top left / 22px 22px no-repeat, var(--ctr) top right / 22px 22px no-repeat, var(--cbl) bottom left / 22px 22px no-repeat, var(--cbr) bottom right / 22px 22px no-repeat, var(--cmid) top center / 40px 8px no-repeat, var(--cmid) bottom center / 40px 8px no-repeat; }
+  .card::after { border-color: hsl(var(--h) 90% 70% / .22); inset: 6px; border-radius: 7px; }
+  .ico { color: hsl(var(--h) 100% 82%); background: radial-gradient(circle at 38% 32%, hsl(var(--h) 85% 48%), hsl(var(--h) 75% 18%) 70%, hsl(var(--h) 70% 10%));
+    box-shadow: 0 0 0 2px hsl(var(--h) 30% 8%), 0 0 0 3.5px hsl(var(--h) 90% 65% / .8), 0 0 0 5px hsl(var(--h) 30% 8%), 0 0 0 6px hsl(var(--h) 90% 65% / .35), 0 0 14px hsl(var(--h) 100% 55% / .45), inset 0 -4px 8px rgba(0,0,0,.4), inset 0 2px 4px hsl(var(--h) 100% 85% / .35); }
+  .ico::after { border: 1px dashed hsl(var(--h) 100% 85% / .45); }
+  .tabs { border: 1.5px solid hsl(var(--hue) 70% 60% / .4); box-shadow: inset 0 0 0 3px rgba(0,0,0,.3), inset 0 0 0 4px hsl(var(--hue) 70% 60% / .15); }
+  .tabs button { color: hsl(var(--hue) 40% 85%); }
+  .tabs button.on { background: linear-gradient(hsl(var(--hue) 80% 50% / .35), hsl(var(--hue) 80% 40% / .15)); box-shadow: inset 0 0 0 1px hsl(var(--hue) 90% 70% / .6), 0 0 12px hsl(var(--hue) 100% 55% / .3); color: #fff; }
+  .bar button { border: 1.5px solid hsl(var(--hue) 60% 60% / .3); }
+  .bar button.on { background: linear-gradient(hsl(var(--hue) 90% 55% / .35), hsl(var(--hue) 90% 45% / .12)); border-color: hsl(var(--hue) 100% 65%); color: #fff; box-shadow: 0 0 10px hsl(var(--hue) 100% 55% / .35); }
+  h3 { color: hsl(var(--hue) 80% 78%); opacity: 1; text-shadow: 0 0 10px hsl(var(--hue) 100% 50% / .4); }
+  #amount { color: #fff; text-shadow: 0 0 18px hsl(var(--hue) 100% 55% / .9), 0 0 40px hsl(var(--hue) 100% 50% / .5), 0 2px 0 rgba(0,0,0,.5); }
+  #unit { color: hsl(var(--hue) 90% 80%); opacity: .9; }
+  #cart .fl { color: hsl(var(--hue) 100% 72%); filter: drop-shadow(0 0 4px hsl(var(--hue) 100% 55% / .7)); }
+  #prestige { background: var(--grain), linear-gradient(150deg, #7a2a8a, #3a1050 60%, #1d0828); border-color: #ff8ae0; }
+  #prestige .name { color: #ffe0f6; }
+  /* animaciones de compra */
+  .card.flash { animation: bump .38s ease-out; }
+  @keyframes bump { 35% { transform: scale(1.035); filter: brightness(1.35); } }
+  .sweep { position: absolute; top: 0; bottom: 0; left: -45%; width: 45%; pointer-events: none; background: linear-gradient(100deg, transparent, hsl(var(--h) 100% 85% / .45), transparent); animation: sweep .6s ease-out forwards; }
+  @keyframes sweep { to { left: 110%; } }
+  .pop { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; color: hsl(var(--h) 100% 88%); pointer-events: none; z-index: 2;
+    filter: drop-shadow(0 0 6px hsl(var(--h) 100% 60%)); animation: pop .95s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .pop .ic { width: 100%; height: 100%; stroke-width: 1.8; }
+  @keyframes pop { 0% { transform: scale(0) translateY(6px); opacity: 1; } 35% { transform: scale(1.35) translateY(-4px); opacity: 1; } 100% { transform: scale(1) translateY(-14px); opacity: 0; } }
+  .card .right { margin-right: 8px; } .card .ico { margin-left: 4px; }
+  .spark { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; pointer-events: none; z-index: 2; background: hsl(var(--sh) 100% 78%);
+    box-shadow: 0 0 6px hsl(var(--sh) 100% 60%); animation: spark .75s ease-out forwards; }
+  @keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+
+  /* ---- Árbol de espectro ---- */
+  #spav { padding: 6px 0 2px; }
+  #spav small { display: block; font-family: var(--serif); font-style: italic; }
+  #tmap { position: relative; height: 420px; margin: 6px 0 12px; border-radius: 18px; overflow: hidden;
+    background: var(--grain), radial-gradient(70% 45% at 50% 92%, hsl(140 70% 30% / .45), transparent 70%), radial-gradient(90% 70% at 50% 40%, hsl(280 60% 22% / .7), hsl(250 50% 9%) 75%);
+    border: 1.5px solid hsl(300 70% 65% / .45); box-shadow: inset 0 0 0 4px rgba(0,0,0,.3), inset 0 0 0 5px hsl(300 70% 65% / .18), inset 0 0 40px rgba(0,0,0,.5); }
+  .tname { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: italic 11.5px var(--serif); color: hsl(var(--h) 80% 85%); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+  .tnode.locked .tname { color: rgba(255,255,255,.6); }
+  #tmap::before { content: ''; position: absolute; left: 50%; top: 82%; width: 560px; height: 560px; margin: -280px; border-radius: 50%;
+    background: repeating-radial-gradient(circle, transparent 0 58px, hsl(300 80% 75% / .07) 58px 59px); pointer-events: none; }
+  #tmap::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: linear-gradient(transparent, hsl(30 50% 15% / .8)); }
+  #tdeco i { position: absolute; width: calc(3px * var(--s)); height: calc(3px * var(--s)); border-radius: 50%; background: hsl(300 100% 85%); box-shadow: 0 0 6px hsl(300 100% 70%);
+    opacity: .5; animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-10px); opacity: .15; } }
+  #tlinks { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lk { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+  .lk.shut { stroke: rgba(255,255,255,.14); stroke-width: 1.5; stroke-dasharray: 2 5; }
+  .lk.open { stroke: hsl(var(--h) 80% 70% / .55); stroke-width: 2.5; stroke-dasharray: 6 5; }
+  .lk.own { stroke: hsl(var(--h) 100% 65%); stroke-width: 4; filter: drop-shadow(0 0 4px hsl(var(--h) 100% 60%)); }
+  .lk.flow { stroke: hsl(var(--h) 100% 92%); stroke-width: 2; stroke-dasharray: 2 14; animation: flow 1.6s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -32; } }
+  .tnode { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; padding: 0; border-radius: 50%; border: 0; z-index: 2;
+    background: radial-gradient(circle at 38% 32%, hsl(var(--h) 85% 50%), hsl(var(--h) 75% 20%) 68%, hsl(var(--h) 70% 10%));
+    box-shadow: 0 0 0 2px hsl(var(--h) 30% 8%), 0 4px 10px rgba(0,0,0,.5), inset 0 -5px 10px rgba(0,0,0,.4), inset 0 3px 5px hsl(var(--h) 100% 85% / .4);
+    color: hsl(var(--h) 100% 90%); transition: transform .15s; }
+  .tnode:active { transform: scale(.92); }
+  .tnode .tm { position: absolute; inset: 13px; }
+  .tnode .tm .ic { width: 100%; height: 100%; stroke-width: 1.7; }
+  .tring { position: absolute; inset: -6px; width: 70px; height: 70px; transform: rotate(-90deg); }
+  .tring circle { fill: none; stroke-width: 3; }
+  .tring .bg { stroke: hsl(var(--h) 60% 50% / .25); }
+  .tring .pr { stroke: hsl(var(--h) 100% 72%); stroke-linecap: round; transition: stroke-dasharray .4s; filter: drop-shadow(0 0 3px hsl(var(--h) 100% 60%)); }
+  .tlv { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font: 700 13px/22px var(--serif);
+    background: hsl(var(--h) 90% 60%); color: hsl(var(--h) 60% 10%); box-shadow: 0 0 0 2px hsl(var(--h) 30% 8%); }
+  .tlv:empty { display: none; }
+  .tlock { position: absolute; inset: 18px; display: none; color: rgba(255,255,255,.7); }
+  .tlock .ic { width: 100%; height: 100%; stroke-width: 2; }
+  .tnode.locked { filter: grayscale(.9) brightness(.55); }
+  .tnode.locked .tm { opacity: .25; } .tnode.locked .tlock { display: block; }
+  .tnode.own { box-shadow: 0 0 0 2px hsl(var(--h) 30% 8%), 0 0 18px hsl(var(--h) 100% 55% / .7), inset 0 -5px 10px rgba(0,0,0,.4), inset 0 3px 5px hsl(var(--h) 100% 85% / .4); }
+  .tnode.ok::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; border: 2px solid hsl(var(--h) 100% 72%); animation: ping 1.6s ease-out infinite; }
+  @keyframes ping { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+  .tnode.sel .tring .bg { stroke: #fff; stroke-dasharray: 3 4; animation: spin 8s linear infinite; transform-origin: 32px 32px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tnode.maxed .tlv { background: linear-gradient(#ffe9a8, #e0a84a); color: #3a2400; }
+  .tnode.flash { animation: bump .45s ease-out; }
+  #tdetail { align-items: center; padding: 14px 14px; }
+  #tdetail .ico { width: 54px; height: 54px; flex-basis: 54px; }
+  #tdetail .ico .ic { width: 34px; height: 34px; }
+  #tdetail .name { font-size: 19px; }
+  #tdetail .lvl { font-family: var(--serif); font-style: italic; font-size: 13px; margin-top: 3px; color: hsl(var(--h) 90% 78%); }
+  #tbuy { position: relative; z-index: 1; flex: 0 0 auto; min-width: 92px; padding: 9px 12px; border-radius: 14px; border: 1.5px solid hsl(var(--h) 100% 70%);
+    background: linear-gradient(hsl(var(--h) 90% 55%), hsl(var(--h) 85% 38%)); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 15px;
+    box-shadow: 0 0 14px hsl(var(--h) 100% 55% / .5), inset 0 1px 0 rgba(255,255,255,.35); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  #tbuy small { font-weight: 400; font-style: italic; font-size: 12px; opacity: .9; }
+  #tbuy:disabled { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.15); color: rgba(255,255,255,.55); box-shadow: none; }
+  #tbuy:not(:disabled):active { transform: scale(.95); }
+
+  #tdetail { flex-wrap: wrap; }
+  .lvls { flex: 0 0 100%; list-style: none; margin: 12px 0 2px; padding: 10px 0 0; border-top: 1px solid hsl(var(--h) 80% 70% / .25); position: relative; z-index: 1; }
+  .lvls li { display: flex; align-items: center; gap: 10px; padding: 5px 2px; font: 14px var(--serif); color: hsl(var(--h) 25% 75% / .55); }
+  .lvls li b { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1.5px solid hsl(var(--h) 60% 60% / .35); }
+  .lvls li span { flex: 1; }
+  .lvls li.got { color: hsl(var(--h) 60% 90%); }
+  .lvls li.got b { background: hsl(var(--h) 90% 60%); border-color: hsl(var(--h) 90% 60%); color: hsl(var(--h) 60% 10%); box-shadow: 0 0 8px hsl(var(--h) 100% 60% / .6); }
+  .lvls li.next { color: #fff; }
+  .lvls li.next b { border-color: hsl(var(--h) 100% 75%); color: hsl(var(--h) 100% 80%); animation: ping2 1.6s ease-in-out infinite; }
+  @keyframes ping2 { 50% { box-shadow: 0 0 0 4px hsl(var(--h) 100% 70% / .25); } }
+  .lvls li em { font-size: 11px; font-variant: small-caps; letter-spacing: 1px; color: hsl(var(--h) 100% 78%); }
+  .lvls li.more span { font-style: italic; }
+  .lvls li.more:not(.got) b { border-style: dashed; }
+
+
+  /* ---- Estética NTN: consola de control de misión ---- */
+  :root { --serif: -apple-system, "SF Pro Display", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace; --orng: #ff9a3c; }
+  body { color: #dcecff; }
+  #amount { font-family: var(--mono); font-weight: 700; font-size: 34px; letter-spacing: -1px; }
+  #rate, #biome, #spores, .cost, .auto em, .opt, #tdetail .lvl, #tbuy small, #spav small, .lvls li.more span, .tname { font-style: normal; }
+  #rate, #biome, #spores, .cost, .own, .row span:last-child, .tlv, #spav b { font-family: var(--mono); }
+  #rate { font-size: 12px; letter-spacing: .3px; }
+  #unit { font-family: var(--mono); font-variant: normal; text-transform: uppercase; letter-spacing: 4px; font-size: 10px; }
+  #biome, #spores { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding: 3px 7px; border: 1px solid hsl(var(--hue) 90% 60% / .35); background: rgba(3,8,20,.55); border-radius: 3px; opacity: .9; }
+  #spores { color: var(--orng); border-color: rgba(255,154,60,.4); }
+  h3 { font-variant: normal; text-transform: uppercase; font-size: 11px; letter-spacing: 3px; font-family: var(--mono); }
+  h3::before, h3::after { height: 8px; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'><path d='M0 4 H100' stroke='%2366d9ff' stroke-width='1' stroke-dasharray='3 2'/><path d='M104 4 H120' stroke='%2366d9ff' stroke-width='1.5'/><rect x='101' y='2' width='4' height='4' fill='%2366d9ff'/></svg>") center / 100% 100% no-repeat; }
+  #panel { border-radius: 6px 6px 0 0; background: var(--grain), linear-gradient(hsl(var(--hue) 60% 12%), #050a18 40%, #030712); border-top: 1px solid hsl(var(--hue) 90% 60% / .7); box-shadow: 0 -8px 24px hsl(var(--hue) 100% 50% / .12); }
+  #panel::before { height: 3px; border-radius: 0; margin: -4px 35% 10px; background: hsl(var(--hue) 100% 65% / .6); }
+  .card { border-radius: 4px; background: var(--grain), linear-gradient(155deg, hsl(var(--h) 60% 20% / .95), hsl(calc(var(--h) + 20) 60% 8% / .97)); }
+  .card::after { border-radius: 2px; border-style: dashed; border-color: hsl(var(--h) 90% 70% / .14); }
+  .card .name { font-weight: 650; font-size: 16px; letter-spacing: .2px; }
+  .ico { border-radius: 6px; background: linear-gradient(145deg, hsl(var(--h) 80% 38%), hsl(var(--h) 70% 12%)); }
+  .ico::after { border-radius: 3px; }
+  .tabs, .tabs button, .bar button, .opt, button { border-radius: 4px; }
+  .tabs button { font-size: 14px; letter-spacing: .3px; }
+  #prestige { background: var(--grain), linear-gradient(150deg, #8a4210, #3a1a08 60%, #1a0c04); border-color: var(--orng); --h: 28; }
+  #prestige .name { color: #ffe2c4; }
+  @keyframes glow { 50% { box-shadow: 0 0 22px rgba(255,150,60,.45), inset 0 0 14px rgba(255,150,60,.25); } }
+  .eco #prestige.ok { box-shadow: 0 0 18px rgba(255,150,60,.35); }
+  #dot { background: var(--orng); box-shadow: 0 0 8px var(--orng); }
+  #spav b { color: var(--orng); text-shadow: 0 0 16px rgba(255,150,60,.6); }
+  #toast { border-radius: 4px; background: rgba(3,10,24,.94); font-family: var(--serif); }
+  #tmap { border-radius: 6px; border-color: hsl(195 90% 60% / .45);
+    background: var(--grain), radial-gradient(120% 50% at 50% 118%, hsl(210 90% 45% / .85), hsl(210 90% 25% / .5) 45%, transparent 46%), radial-gradient(90% 70% at 50% 40%, hsl(225 60% 14%), hsl(230 60% 5%) 75%); }
+  #tmap::before { background: repeating-radial-gradient(circle, transparent 0 58px, hsl(190 100% 70% / .09) 58px 59px); }
+  #tmap::after { background: linear-gradient(transparent, hsl(200 90% 40% / .4)); }
+  #tdeco i { border-radius: 0; background: #e6f4ff; box-shadow: 0 0 4px #9fdcff; }
+  .tname { font: 600 11.5px var(--serif); }
+  .tlv { border-radius: 4px; }
+  #tbuy { border-radius: 4px; }
+
+  /* Ahorro de batería: sin animaciones infinitas que obligan a repintar (sombras, pulsos, flujo) */
+  .eco #prestige.ok, .eco .tnode.ok::after, .eco #tdeco i, .eco .lk.flow, .eco .lvls li.next b, .eco .tnode.sel .tring .bg { animation: none !important; }
+  .eco .tnode.ok::after { opacity: .7; transform: scale(1.05); }
+  .eco #prestige.ok { box-shadow: 0 0 18px rgba(255,120,210,.3); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hud"><div id="cart"><span class="fl l"><svg viewBox='0 0 60 24'><path d='M4 12 H22 M26 12 H34 M38 12 H42' fill='none' stroke='currentColor' stroke-width='1.1' stroke-dasharray='0'/><path d='M48 4 A10 10 0 0 1 48 20 M53 1 A14 14 0 0 1 53 23' fill='none' stroke='currentColor' stroke-width='1.2' stroke-linecap='round'/><rect x='44' y='10' width='4' height='4' fill='currentColor'/><circle cx='4' cy='12' r='1.4' fill='currentColor'/></svg></span><div><div id="amount">0</div><div id="unit">datos transmitidos</div></div><span class="fl r"><svg viewBox='0 0 60 24'><path d='M4 12 H22 M26 12 H34 M38 12 H42' fill='none' stroke='currentColor' stroke-width='1.1' stroke-dasharray='0'/><path d='M48 4 A10 10 0 0 1 48 20 M53 1 A14 14 0 0 1 53 23' fill='none' stroke='currentColor' stroke-width='1.2' stroke-linecap='round'/><rect x='44' y='10' width='4' height='4' fill='currentColor'/><circle cx='4' cy='12' r='1.4' fill='currentColor'/></svg></span></div><div id="rate">toca para transmitir</div></div>
+    <div id="biome"></div><div id="spores"></div>
+  </div>
+  <div id="panel">
+    <div class="tabs"><button data-t="red" class="on"><span data-ic="red"></span>Red</button><button data-t="arbol"><span data-ic="espectro"></span>Espectro<span id="dot"></span></button><button data-t="stats"><span data-ic="datos"></span>Datos</button><button data-t="cfg" aria-label="Ajustes"><span data-ic="ajustes"></span></button></div>
+    <div id="t-red">
+      <div class="bar"><button data-b="1" class="on">×1</button><button data-b="10">×10</button><button data-b="100">×100</button><button data-b="max">MÁX</button></div>
+      <div class="bar auto"><button id="ag"></button><button id="au"></button></div>
+      <div class="bar auto" id="autoRow2" hidden><button id="abud"></button><button id="ap"></button><button id="athr"></button></div>
+      <h3>Mejoras</h3><div id="ups"></div>
+      <h3>Red no terrestre</h3><div id="gens"></div>
+      <button class="card" id="prestige"><div class="fill"></div><div class="ico" data-ic="espectro"></div><div class="info"><div class="name">Relanzar</div><div class="sub" id="psub"></div></div></button>
+    </div>
+    <div id="t-arbol" hidden>
+      <div id="spav"></div>
+      <div id="tree"></div>
+    </div>
+    <div id="t-stats" hidden><div id="stats"></div></div>
+    <div id="t-cfg" hidden>
+      <h3>Ajustes</h3>
+      <div class="row"><span>Notación de números</span><button class="opt" data-k="sci">Sufijos</button></div>
+      <div class="row"><span>Efectos visuales</span><button class="opt" data-k="lowfx">Altos</button></div>
+      <div class="row"><span>Números flotantes al tocar</span><button class="opt" data-k="nofloat">Sí</button></div>
+      <div class="row"><span>Ahorro de batería</span><button class="opt" data-k="eco">Sí</button></div>
+      <div class="row"><span>Versión</span><span>1</span></div>
+      <h3>Zona peligrosa</h3>
+      <button class="card" id="wipe" style="--h:0; border-color: hsl(0 80% 55% / .6)"><div class="ico" data-ic="borrar"></div><div class="info"><div class="name" style="color:#ff8080">Reiniciar todo</div><div class="sub">Borra absolutamente toda la partida: datos, espectro, árbol, estadísticas y ajustes. No se puede deshacer.</div></div></button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+// ====== Números infinitos: todo se guarda como log10 ======
+const L = Math.log10, NEG = -Infinity;
+const ladd = (a, b) => { if (a === NEG) return b; if (b === NEG) return a; const m = Math.max(a, b); return m + L(1 + 10 ** (Math.min(a, b) - m)); };
+const lsub = (a, b) => { if (b === NEG) return a; const d = b - a; return d >= 0 ? NEG : a + L(1 - 10 ** d); };
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+function fmt(l) {
+  if (l === NEG || l < 0) return l === NEG ? '0' : (10 ** l).toFixed(1);
+  if (l < 3) return Math.floor(10 ** l + 1e-9).toString();
+  const e = Math.floor(l / 3), m = 10 ** (l - e * 3);
+  const ms = m >= 100 ? m.toFixed(0) : m >= 10 ? m.toFixed(1) : m.toFixed(2);
+  if (S.cfg.sci && l >= 6) { const E = Math.floor(l); return (10 ** (l - E)).toFixed(2) + 'e' + E; }
+  if (e < SUF.length) return ms + SUF[e];
+  let i = e - SUF.length, s = '', len = 2, span = 26 * 26;
+  while (i >= span) { i -= span; len++; span *= 26; }
+  for (let k = 0; k < len; k++) { s = String.fromCharCode(97 + i % 26) + s; i = Math.floor(i / 26); }
+  return ms + s;
+}
+
+// ====== Contenido (tiers infinitos) ======
+const NAMES = [['Antena','antena'],['Estación base','torre'],['Estación terrena','terrena'],['Dron repetidor','dron'],['Globo estratosférico','haps'],['Satélite LEO','leo'],
+  ['Constelación LEO','conste'],['Satélite MEO','meo'],['Satélite GEO','geo'],['Enlace láser','laser'],['Base lunar','lunar'],
+  ['Relé a Marte','marte'],['Red interplanetaria','dtn'],['Red interestelar','inter']];
+const tierName = k => k < NAMES.length ? NAMES[k] : ['Banda Ω ' + roman(k - NAMES.length + 1), 'banda'];
+function roman(n) { const v=[1000,900,500,400,100,90,50,40,10,9,5,4,1], s=['M','CM','D','CD','C','XC','L','XL','X','IX','V','IV','I']; let r=''; v.forEach((x,i)=>{while(n>=x){r+=s[i];n-=x;}}); return r; }
+const gHue = k => (S.hueBase + k * 37) % 360;
+const G = k => ({ c0: 1 + k * 1.75 + k * k * 0.04, lg: L(Math.max(1.03, 1.15 + k * 0.004 - 0.006 * T('pared'))), p0: k * 1.32 - 0.3 });
+const BIOMES = ['Ciudad', 'Desierto', 'Océano', 'Ártico', 'Cordillera', 'Selva', 'Estratosfera', 'Órbita baja', 'Órbita geoestacionaria', 'Luna', 'Marte', 'Espacio profundo'];
+
+const UPS = [
+  { id: 'enz', n: 'Modulación', i: 'mod', d: 'Más bits por símbolo: producción ×1.6', c: l => 2 + l * 1.25 + l * l * 0.02 },
+  { id: 'tap', n: 'Beamforming', i: 'beam', d: 'Haz dirigido: toque ×2 (+1% de prod/s)', c: l => 1.5 + l * 1.1 },
+  { id: 'sym', n: 'Handover', i: 'hand', d: 'Cada capa de la red potencia a la anterior +5%', c: l => 6 + l * 3 },
+];
+
+// ====== Estado ======
+const fresh = () => ({ n: NEG, tot: NEG, gens: [], ups: { enz: 0, tap: 0, sym: 0 }, spores: NEG, sporesTot: NEG, biome: 0, hueBase: 190, last: Date.now(), allTime: NEG,
+  taps: 0, runStart: Date.now(), tree: {}, cfg: { sci: false, lowfx: false, nofloat: false, eco: true, autoGen: true, autoUp: true, autoPres: false, budget: 0, presThr: 1 }, st: { taps: 0, time: 0, best: NEG, prest: 0, bought: 0, shrooms: 0, start: Date.now(), bestRun: NEG, fastest: null } });
+let S = Object.assign(fresh(), JSON.parse(localStorage.getItem('orbita-ntn') || 'null') || {});
+S.st = Object.assign(fresh().st, S.st);
+S.cfg = Object.assign(fresh().cfg, S.cfg);
+const fixNeg = o => Object.keys(o).forEach(k => { if ((o[k] === null || Number.isNaN(o[k])) && k !== 'fastest') o[k] = NEG; });
+fixNeg(S); fixNeg(S.st);
+if (S.sporesTot === NEG && S.spores > NEG) S.sporesTot = S.spores; // partidas antiguas
+const T = id => S.tree[id] || 0;
+// ====== Iconografía técnica (SVG propio, trazo fino estilo plano de ingeniería) ======
+const dots = (arr, f) => arr.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${f ? 'fill="currentColor" stroke="none"' : ''}/>`).join('');
+const miniSat = (x, y, s) => `<path d="M${x - 1.5 * s} ${y - 1.5 * s} h${3 * s} v${3 * s} h${-3 * s}Z M${x - 5 * s} ${y - 1.2 * s} h${3.5 * s} v${2.4 * s} h${-3.5 * s}Z M${x + 1.5 * s} ${y - 1.2 * s} h${3.5 * s} v${2.4 * s} h${-3.5 * s}Z"/>`;
+const ICONS = {
+  antena: '<path d="M16 30 V13 M11 30 L16 13 L21 30 M12.6 24 H19.4"/><circle cx="16" cy="10.5" r="1.8" fill="currentColor" stroke="none"/><path d="M11.5 6.5 A6 6 0 0 0 11.5 14.5 M20.5 6.5 A6 6 0 0 1 20.5 14.5 M8 3 A11 11 0 0 0 8 18 M24 3 A11 11 0 0 1 24 18"/>',
+  torre: '<path d="M12 30 L15 6 H17 L20 30 M12.9 23 H19.1 M13.7 17 H18.3 M14.4 11 H17.6 M12.5 27 L18.8 19 M13.4 19 L18 13"/><rect x="7.5" y="6" width="3.2" height="8" rx=".8"/><rect x="21.3" y="6" width="3.2" height="8" rx=".8"/><path d="M10.7 10 H15 M17 10 H21.3"/>' + dots([[16, 4, 1]], 1),
+  terrena: '<path d="M5 18 C5 10 13 4 22 6 L9.5 22 C7 21 5 20 5 18Z M9.5 22 L4 30 H16 L13 25 M15.5 13 L24.5 4.5"/><circle cx="25.5" cy="3.5" r="1.6" fill="currentColor" stroke="none"/><path d="M26 11 A6 6 0 0 1 21 16 M29.5 12 A10 10 0 0 1 22 19.5"/>',
+  dron: '<rect x="12" y="13" width="8" height="6" rx="2"/><path d="M12 14 L7 9 M20 14 L25 9 M12 18 L7 23 M20 18 L25 23"/><ellipse cx="7" cy="9" rx="4.6" ry="1.4"/><ellipse cx="25" cy="9" rx="4.6" ry="1.4"/><ellipse cx="7" cy="23" rx="4.6" ry="1.4"/><ellipse cx="25" cy="23" rx="4.6" ry="1.4"/>' + dots([[16, 16, 1]], 1),
+  haps: '<path d="M16 3 C23 3 26 9 24 14 C22 19 18 21 16 22 C14 21 10 19 8 14 C6 9 9 3 16 3Z M12 21.5 L14 26 H18 L20 21.5 M16 3 V22 M10.5 6 C12 11 12 16 14.5 21.5 M21.5 6 C20 11 20 16 17.5 21.5"/><rect x="13" y="26" width="6" height="3.5" rx="1"/>',
+  leo: '<rect x="13" y="12" width="6" height="8" rx="1"/><path d="M3 11.5 H11 V20.5 H3 Z M21 11.5 H29 V20.5 H21 Z M7 11.5 V20.5 M25 11.5 V20.5 M3 16 H11 M21 16 H29 M11 16 H13 M19 16 H21 M16 12 V8.5"/><circle cx="16" cy="7" r="1.6"/>',
+  conste: '<path d="M2 30 C10 25 22 25 30 30"/><path d="M3 22 C9 8 23 8 29 22" stroke-dasharray="1.6 2.4"/>' + miniSat(6, 16.5, .75) + miniSat(12.5, 11, .75) + miniSat(19.5, 11, .75) + miniSat(26, 16.5, .75),
+  meo: '<ellipse cx="16" cy="17" rx="14" ry="6" transform="rotate(-22 16 17)" stroke-dasharray="1.6 2.2"/><circle cx="16" cy="17" r="5.5"/>' + miniSat(25.5, 9, .9),
+  geo: '<circle cx="16" cy="20" r="9"/><path d="M7 20 H25 M16 11 C12 15 12 25 16 29 M16 11 C20 15 20 25 16 29 M16 7.5 V10" />' + miniSat(16, 4, 1),
+  laser: miniSat(7, 23, 1) + miniSat(25, 9, 1) + '<path d="M10 21 L22 11" stroke-width="2.2"/><path d="M10.5 24.5 L22.5 14.5" opacity=".45"/>',
+  lunar: '<circle cx="18" cy="13" r="10"/><circle cx="14" cy="10" r="2.2"/><circle cx="21.5" cy="16.5" r="3"/><circle cx="22" cy="8" r="1.2"/><path d="M3 30 L8 24.5 M4 22 C4.5 19 8 17.5 11 18.5 L5.5 25Z"/>',
+  marte: '<circle cx="13" cy="19" r="9"/><path d="M5.5 15.5 C10 16.5 14 14 20 16 M4.5 21.5 C9 22.5 15 21 21.5 23"/><path d="M23 8.5 A5 5 0 0 1 27.5 13 M23 4.5 A9 9 0 0 1 31.5 13"/>' + dots([[22, 9.5, 1.3]], 1),
+  dtn: '<circle cx="6" cy="24" r="3.5"/><circle cx="25" cy="25" r="2.6"/><circle cx="20" cy="7" r="4.2"/><path d="M8.5 21.5 L17 10 M23.6 22.6 L21 11 M9.5 24.3 L22.3 25" stroke-dasharray="2 2"/>',
+  inter: '<path d="M9 15 L11 11 L15 9 L11 7 L9 3 L7 7 L3 9 L7 11Z"/><path d="M15 17 A7 7 0 0 1 19.5 26 M18.5 13 A12 12 0 0 1 25 28 M22 9 A17 17 0 0 1 30.5 29"/>',
+  banda: '<path d="M2 10 C6 4 10 4 14 10 S22 16 30 10 M2 17 C6 11 10 11 14 17 S22 23 30 17 M2 24 C6 18 10 18 14 24 S22 30 30 24"/>',
+  mod: '<path d="M16 3 V29 M3 16 H29" opacity=".45"/>' + dots([7, 12, 20, 25].flatMap(x => [7, 12, 20, 25].map(y => [x, y, 1.3])), 1),
+  beam: '<path d="M5 16 L28 7 M5 16 L28 25"/><path d="M14 12.5 A4 4 0 0 1 14 19.5 M20 10 A7 7 0 0 1 20 22 M26 7.8 A10 10 0 0 1 26 24.2"/>' + dots([[4, 9, 1.2], [4, 12.5, 1.2], [4, 16, 1.2], [4, 19.5, 1.2], [4, 23, 1.2]], 1),
+  hand: '<path d="M5 29 L7.5 15 L10 29 M22 29 L24.5 15 L27 29 M6.3 22 H8.7 M23.3 22 H25.7"/><path d="M10 9 C13.5 4.5 18.5 4.5 22 9 M22 9 V5 M22 9 H18"/>' + dots([[7.5, 13, 1.3], [24.5, 13, 1.3]], 1),
+  ancho: '<path d="M2 16 C5 6 8 6 11 16 S17 26 20 16 S26 6 30 16"/><path d="M2 23 H30 M2 9 H30" stroke-dasharray="1.5 2.5"/>',
+  chip: '<rect x="8" y="8" width="16" height="16" rx="2"/><rect x="12" y="12" width="8" height="8" rx="1"/><path d="M12 8 V4 M16 8 V4 M20 8 V4 M12 24 V28 M16 24 V28 M20 24 V28 M8 12 H4 M8 16 H4 M8 20 H4 M24 12 H28 M24 16 H28 M24 20 H28"/>',
+  luna: '<path d="M20 4 A12 12 0 1 0 28 21 A9.5 9.5 0 0 1 20 4Z"/>' + dots([[6, 6, .9], [10, 3, .6], [26, 9, .7]], 1),
+  son: '<circle cx="16" cy="16" r="4.5"/><circle cx="16" cy="16" r="9.5" stroke-dasharray="2.4 2.4"/><path d="M16 2.5 V6.5 M16 25.5 V29.5 M2.5 16 H6.5 M25.5 16 H29.5"/>' + dots([[16, 2.5, 1.4], [16, 29.5, 1.4], [2.5, 16, 1.4], [29.5, 16, 1.4]], 1),
+  agg: '<path d="M3 7 H11 C17 7 17 16 23 16 H29 M3 16 H29 M3 25 H11 C17 25 17 16 23 16"/>' + dots([[3, 7, 1.3], [3, 16, 1.3], [3, 25, 1.3], [29, 16, 1.6]], 1),
+  comp: '<rect x="12" y="12" width="8" height="8" rx="1"/><path d="M3 3 L10 10 M10 5 V10 H5 M29 3 L22 10 M22 5 V10 H27 M3 29 L10 22 M5 22 H10 V27 M29 29 L22 22 M27 22 H22 V27"/>',
+  mini: '<rect x="3" y="3" width="15" height="15" rx="2" stroke-dasharray="2 2"/><path d="M12 12 L19 19"/>' + miniSat(23, 23, 1.05),
+  red: '<path d="M6 8 L14 13 L24 7 M14 13 L11 22 L20 20 L27 26 M20 20 L24 7 M11 22 L16 28 M6 8 L4 17 L11 22"/>' + dots([[6, 8, 1.8], [14, 13, 1.8], [24, 7, 1.8], [11, 22, 1.8], [20, 20, 1.8], [27, 26, 1.8], [16, 28, 1.5], [4, 17, 1.5]], 1),
+  espectro: '<path d="M2 26 H6 L8 15 L10 26 L12 20 L14 26 L16 5 L18 26 L20 18 L22 26 L24 11 L26 26 H30"/>',
+  datos: '<path d="M4 28 H28 M8 28 V18 M14 28 V10 M20 28 V14 M26 28 V5"/>',
+  ajustes: '<path d="M4 9 H28 M4 16 H28 M4 23 H28"/><circle cx="11" cy="9" r="2.6" fill="var(--bg)"/><circle cx="21" cy="16" r="2.6" fill="var(--bg)"/><circle cx="14" cy="23" r="2.6" fill="var(--bg)"/>',
+  globo: '<circle cx="16" cy="16" r="12"/><path d="M4 16 H28 M16 4 C11 9 11 23 16 28 M16 4 C21 9 21 23 16 28 M6.5 10 H25.5 M6.5 22 H25.5"/>',
+  lock: '<rect x="7" y="14" width="18" height="14" rx="3"/><path d="M11 14 V10 A5 5 0 0 1 21 10 V14 M16 20 V23"/>',
+  borrar: '<path d="M5 8 H27 M12 8 V5 H20 V8 M8 8 L10 28 H22 L24 8 M14 13 V23 M18 13 V23"/>',
+};
+const ic = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[k] || ICONS.banda}</svg>`;
+document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic));
+// esquinas de visor (HUD): máscaras SVG que toman el color de cada tarjeta
+{ const base = "<path d='M1.5 13 V1.5 H13' stroke='white' stroke-width='1.8' fill='none'/><path d='M5 9 V5 H9' stroke='white' stroke-width='.9' fill='none'/><rect x='1' y='16' width='1' height='3' fill='white'/><rect x='16' y='1' width='3' height='1' fill='white'/>";
+  const T = { tl: '', tr: "transform='translate(22 0) scale(-1 1)'", bl: "transform='translate(0 22) scale(1 -1)'", br: "transform='translate(22 22) scale(-1 -1)'" };
+  for (const k in T) document.documentElement.style.setProperty('--c' + k, `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><g ${T[k]}>${base}</g></svg>`)}")`);
+  document.documentElement.style.setProperty('--cmid', `url("data:image/svg+xml;utf8,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'><path d='M2 4 H13 M27 4 H38' stroke='white' stroke-width='.8' stroke-dasharray='2 2'/><rect x='16' y='2' width='8' height='4' fill='white'/></svg>")}")`);
+  document.querySelectorAll('#prestige, #wipe').forEach(b => b.insertAdjacentHTML('beforeend', '<div class="frame"></div>')); }
+// textura de rejilla técnica generada una vez
+{ const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(120,200,255,.06)'; g.fillRect(0, 0, 24, 1); g.fillRect(0, 0, 1, 24);
+  g.fillStyle = 'rgba(120,200,255,.12)'; g.fillRect(0, 0, 2, 1); g.fillRect(0, 0, 1, 2);
+  document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`); }
+
+const save = () => { if (typeof wiping !== 'undefined' && wiping) return; S.last = Date.now(); localStorage.setItem('orbita-ntn', JSON.stringify(S)); };
+let buyAmt = '1';
+
+// el bonus pasivo depende de las esporas TOTALES ganadas: gastarlas en el árbol no penaliza
+const sporeMult = () => L(1 + 0.1 * 10 ** Math.min(S.sporesTot, 300)) + Math.max(0, S.sporesTot - 300);
+const globalMult = () => S.ups.enz * L(1.6) + sporeMult() + T('raiz') * L(2);
+const offCap = () => (12 + 12 * T('sueno')) * 3600;
+
+// ====== Árbol de espectro ======
+const TREE = [
+  { id: 'raiz',  n: 'Banda ancha',  i: 'ancho', d: 'Producción ×2 por nivel',              c0: 0,    g: L(3),   req: null,   dep: 0 },
+  { id: 'toque', n: 'MIMO masivo',    i: 'beam', d: 'Toque ×3 por nivel',                    c0: 0,    g: L(2.5), req: 'raiz', dep: 1 },
+  { id: 'here',  n: 'Preconfiguración',        i: 'chip', d: 'Empiezas cada región con datos en el búfer',    c0: L(2), g: L(3),   req: 'toque', dep: 2 },
+  { id: 'sueno', n: 'Almacenar y reenviar',  i: 'luna', d: 'Mientras no juegas, la red sigue transmitiendo y guarda los datos en el búfer. De serie aguanta 12 horas.', lv: ['Aguanta hasta 1 día', 'Aguanta hasta 1 día y medio', 'Aguanta hasta 2 días', 'Aguanta hasta 2 días y medio', 'Aguanta hasta 3 días', 'Aguanta hasta 3 días y medio'],             c0: L(4), g: L(4),   req: 'here', dep: 3, max: 6 },
+  { id: 'auto',  n: 'Red autoorganizada', i: 'son', d: 'La red (SON) aprende a desplegarse sola, sin que tengas que tocar nada.', lv: ['Compra niveles de la red por ti', 'También compra las mejoras', 'Actúa el doble de rápido', 'Te deja decidir cuánto puede gastar', 'Relanza sola al alcanzar tu objetivo', 'Reacciona al instante, sin esperas'], c0: 0, g: L(4), req: 'raiz', dep: 1, max: 6 },
+  { id: 'hito',  n: 'Agregación',  i: 'agg', d: 'Hitos de 25: ×2 → +0.5 por nivel',     c0: L(3), g: L(4),   req: 'raiz', dep: 1 },
+  { id: 'veloz', n: 'Compresión', i: 'comp', d: 'Ganas ×1.5 espectro por nivel',          c0: L(5), g: L(5),   req: 'hito', dep: 2 },
+  { id: 'pared', n: 'Miniaturización',   i: 'mini', d: 'Equipos más pequeños y baratos de lanzar: cada nivel de la red se encarece menos. De serie, cada compra sube el precio un 15%.', lv: Array.from({ length: 15 }, (_, i) => `Cada compra sube solo un ${(15 - .6 * (i + 1)).toFixed(1).replace('.', ',')}%`), c0: L(10), g: L(6), req: 'hito', dep: 2, max: 15 },
+];
+const treeCost = t => t.c0 + T(t.id) * t.g;
+function genRate(k) {
+  const n = S.gens[k] || 0; if (!n) return NEG;
+  const g = G(k), above = S.gens.slice(k + 1).filter(x => x > 0).length;
+  return L(n) + g.p0 + Math.floor(n / 25) * L(2 + 0.5 * T('hito')) + globalMult() + S.ups.sym * L(1 + 0.05 * above) * 3;
+}
+const totalRate = () => S.gens.reduce((a, _, k) => ladd(a, genRate(k)), NEG);
+const tapVal = () => ladd(S.ups.tap * L(2) + T('toque') * L(3) + sporeMult(), totalRate() + L(0.01) + (S.ups.tap ? 0 : NEG));
+const genCost = (k, n) => G(k).c0 + n * G(k).lg;
+function bulk(k) {
+  const own = S.gens[k] || 0, g = G(k);
+  let cnt = buyAmt === 'max' ? 0 : +buyAmt, cost;
+  if (buyAmt === 'max') { // máximo asequible por serie geométrica
+    const r = 10 ** g.lg;
+    cnt = Math.floor(L(1 + (10 ** (S.n - genCost(k, own))) * (r - 1)) / g.lg);
+    if (!isFinite(cnt)) cnt = Math.floor((S.n - genCost(k, own)) / g.lg);
+    cnt = Math.max(1, cnt);
+  }
+  cost = genCost(k, own) + L((10 ** (cnt * g.lg) - 1) / (10 ** g.lg - 1));
+  if (!isFinite(cost)) cost = genCost(k, own + cnt - 1) + L(10 ** g.lg / (10 ** g.lg - 1));
+  return { cnt, cost };
+}
+const pending = () => { const l = (S.tot - 7) / 2; return l < 0 ? NEG : l + T('veloz') * L(1.5); }; // sqrt(tot/1e7)
+
+// ====== Offline ======
+{
+  const dt = Math.min((Date.now() - S.last) / 1000, offCap());
+  const r = totalRate();
+  if (dt > 30 && r > NEG) { const g = r + L(dt); S.n = ladd(S.n, g); S.tot = ladd(S.tot, g); setTimeout(() => toast('Mientras no estabas<br><b>+' + fmt(g) + '</b> datos'), 600); }
+}
+
+// ====== Canvas: la red no terrestre ======
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+let W, H, DPR = 2;
+function resize() { DPR = Math.min(devicePixelRatio || 1, S.cfg.eco ? 1.5 : 2); const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.max(1, W * DPR); cv.height = Math.max(1, H * DPR); }
+addEventListener('resize', resize); resize();
+
+let waves = [], segs, tips, shrooms, pulses = [], parts = [], ripples = [], floats = [], maxR, cam = 1;
+const MAXSEG = 1800;
+function resetNet() {
+  segs = []; tips = []; shrooms = []; maxR = 20;
+  for (let i = 0; i < 4; i++) tips.push({ x: 0, y: 0, a: -Math.PI / 2 + (i - 1.5) * .9, p: -1, t: 0, d: 0 });
+}
+resetNet();
+// enlaces rectos con ángulos de 30°: la red crece hacia arriba, de la Tierra al espacio
+const snapA = a => Math.round(a / (Math.PI / 6)) * (Math.PI / 6);
+function grow(n) {
+  for (let i = 0; i < n && segs.length < MAXSEG; i++) {
+    if (!tips.length) return;
+    const ti = (Math.random() * tips.length) | 0, t = tips[ti];
+    let a = t.a + (Math.random() - .5) * .75; a += (-Math.PI / 2 - a) * .12; a = snapA(a);
+    const len = 12 + Math.random() * 16;
+    const nx = t.x + Math.cos(a) * len, ny = t.y + Math.sin(a) * len;
+    segs.push({ x1: t.x, y1: t.y, x2: nx, y2: ny, p: t.p, b: performance.now(), t: t.t, d: t.d });
+    t.x = nx; t.y = ny; t.p = segs.length - 1; t.d++; t.a = a;
+    maxR = Math.max(maxR, Math.hypot(nx, ny));
+    if (Math.random() < .16 && tips.length < 200) {
+      const owned = S.gens.map((g, k) => g ? k : -1).filter(k => k >= 0);
+      const nt = owned.length ? owned[(Math.random() * owned.length) | 0] : 0;
+      tips.push({ x: nx, y: ny, a: a + (Math.random() < .5 ? -1 : 1) * Math.PI / 3, p: t.p, t: nt, d: t.d });
+    }
+    if (Math.random() < .01 && t.d > 6) tips.splice(ti, 1);
+  }
+}
+function sprout(k) {
+  if (!segs.length) return;
+  const s = segs[segs.length - 1 - ((Math.random() * Math.min(400, segs.length)) | 0)];
+  shrooms.push({ sp: k < 2 ? (Math.random() * 2) | 0 : k < 5 ? 1 + ((Math.random() * 3) | 0) : 2 + ((Math.random() * 2) | 0), x: s.x2, y: s.y2, s: 0, z: 4 + Math.random() * 4 + Math.min(k, 10) * .6, h: gHue(k), b: performance.now(), ph: Math.random() * 6 });
+  if (shrooms.length > 40) shrooms.shift();
+  S.st.shrooms++;
+}
+
+// ====== Regiones ilustradas (pintadas una vez y cacheadas) ======
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const pick = (R, a) => a[(R() * a.length) | 0];
+let bgC = null, bgKey = '', GY = 0;
+const INK = 'rgba(150,220,255,.18)';
+function waveY(R) { const p1 = R() * 6, p2 = R() * 6, f1 = .008 + R() * .01, f2 = .03 + R() * .02; return (x, y, a) => y + Math.sin(x * f1 + p1) * a + Math.sin(x * f2 + p2) * a * .35; }
+function layer(g, R, y, amp, fill, ink = INK) {
+  const w = waveY(R); g.beginPath(); g.moveTo(-5, H + 5);
+  for (let x = -5; x <= W + 10; x += 6) g.lineTo(x, w(x, y, amp));
+  g.lineTo(W + 10, H + 5); g.closePath(); g.fillStyle = fill; g.fill();
+  if (ink) { g.beginPath(); for (let x = -5; x <= W + 10; x += 6) g[x < 0 ? 'moveTo' : 'lineTo'](x, w(x, y, amp)); g.strokeStyle = ink; g.lineWidth = 1; g.stroke(); }
+}
+function sky(g, a, b, h = H) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, h); }
+function stars(g, R, n, h = H) { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(220,235,255,${.15 + R() * .6})`; g.beginPath(); g.arc(R() * W, R() * h, R() * 1.1 + .2, 0, 6.28); g.fill(); } }
+function mountains(g, R, y, h, fill, n = 7) {
+  g.beginPath(); g.moveTo(-10, H); let x = -10; g.lineTo(x, y);
+  while (x < W + 10) { const w = W / n * (.6 + R() * .8); g.lineTo(x + w / 2, y - h * (.4 + R() * .6)); x += w; g.lineTo(x, y - R() * h * .2); }
+  g.lineTo(W + 10, H); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+}
+function mast(g, x, y, h, col = 'rgba(160,210,240,.55)') { // torre de celosía con luz roja
+  g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x - h * .09, y); g.lineTo(x, y - h); g.lineTo(x + h * .09, y);
+  for (let k = 1; k < 6; k++) { const yy = y - h * k / 6, w = h * .09 * (1 - k / 6); g.moveTo(x - w, yy); g.lineTo(x + w, yy); }
+  g.stroke(); g.fillStyle = '#ff4a4a'; g.beginPath(); g.arc(x, y - h - 1.5, 1.6, 0, 6.28); g.fill();
+}
+function dish(g, x, y, s, col = 'rgba(210,230,245,.8)') { g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - s * .6);
+  g.moveTo(x - s * .7, y - s * 1.2); g.quadraticCurveTo(x - s * .1, y - s * .3, x + s * .5, y - s * .9); g.closePath(); g.stroke(); g.fillStyle = 'rgba(200,225,240,.25)'; g.fill(); }
+function planet(g, x, y, r, c1, c2, glowC) {
+  if (glowC) { const gl = g.createRadialGradient(x, y, r * .95, x, y, r * 1.12); gl.addColorStop(0, glowC); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 1.12, 0, 6.28); g.fill(); }
+  const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
+}
+function earthLimb(g, R, cy, r) { // la Tierra vista desde órbita
+  planet(g, W / 2, cy, r, '#2a7ad0', '#06203f', 'rgba(110,200,255,.55)');
+  g.save(); g.beginPath(); g.arc(W / 2, cy, r, 0, 6.28); g.clip();
+  for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (R() - .5) * 1.6, d = r * (.75 + R() * .25); g.fillStyle = pick(R, ['#3e7a3a', '#6a7a3a', '#4b6a2e']); g.beginPath(); g.ellipse(W / 2 + Math.cos(a) * d, cy + Math.sin(a) * d, 20 + R() * 40, 8 + R() * 16, a + Math.PI / 2, 0, 6.28); g.fill(); }
+  for (let i = 0; i < 24; i++) { const a = -Math.PI / 2 + (R() - .5) * 1.8, d = r * (.8 + R() * .2); g.fillStyle = 'rgba(240,248,255,.35)'; g.beginPath(); g.ellipse(W / 2 + Math.cos(a) * d, cy + Math.sin(a) * d, 14 + R() * 30, 3 + R() * 5, a + Math.PI / 2, 0, 6.28); g.fill(); }
+  // luces de ciudades en el lado nocturno
+  for (let i = 0; i < 60; i++) { const a = -Math.PI / 2 + .4 + R() * .9, d = r * (.85 + R() * .15); g.fillStyle = 'rgba(255,210,120,.7)'; g.fillRect(W / 2 + Math.cos(a) * d, cy + Math.sin(a) * d, 1, 1); }
+  const sh = g.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(.6, 'rgba(0,5,15,.25)'); sh.addColorStop(1, 'rgba(0,5,15,.75)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  g.restore();
+}
+function grid(g, y0, col = 'rgba(80,200,255,.10)') { // rejilla de perspectiva en el suelo
+  g.strokeStyle = col; g.lineWidth = 1; g.beginPath();
+  for (let i = -10; i <= 10; i++) { g.moveTo(W / 2 + i * 8, y0); g.lineTo(W / 2 + i * 80, H); }
+  for (let k = 0; k < 6; k++) { const y = y0 + (H - y0) * (k / 6) ** 1.6; g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+}
+function clouds(g, R, n, y0, y1, col) { for (let i = 0; i < n; i++) { const x = R() * W, y = y0 + R() * (y1 - y0), s = 10 + R() * 26; g.fillStyle = col;
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + (k - 1.5) * s * .7, y - (k % 2) * s * .25, s * .7, s * .35, 0, 0, 6.28); g.fill(); } } }
+const REGION_ART = [
+  // 0 Ciudad: rascacielos con antenas en las azoteas
+  (g, R) => { sky(g, '#0b1a33', '#24345a'); stars(g, R, 30, GY * .5);
+    for (let l = 0; l < 2; l++) { let x = -5; while (x < W) { const w = 14 + R() * 26, h = 30 + R() * (l ? 80 : 120); const y = GY - h;
+      g.fillStyle = l ? '#0d1626' : '#162540'; g.fillRect(x, y, w, h + 2); g.strokeStyle = INK; g.strokeRect(x + .5, y + .5, w, h);
+      if (l) for (let wy = y + 5; wy < GY - 4; wy += 6) for (let wx = x + 3; wx < x + w - 3; wx += 5) if (R() < .35) { g.fillStyle = pick(R, ['rgba(255,210,120,.6)', 'rgba(140,220,255,.5)']); g.fillRect(wx, wy, 2, 2.5); }
+      if (l && R() < .4) mast(g, x + w / 2, y, 12 + R() * 10); x += w + R() * 4; } }
+    g.fillStyle = '#080e1a'; g.fillRect(0, GY, W, H); grid(g, GY); },
+  // 1 Desierto: dunas, estación terrena aislada
+  (g, R) => { sky(g, '#1a1430', '#d0784a', GY); stars(g, R, 25, GY * .4); planet(g, W * .78, GY * .55, 18, '#ffd59a', '#ff8a3a', 'rgba(255,170,80,.4)');
+    layer(g, R, GY - 18, 10, '#7a3e28'); layer(g, R, GY, 8, '#a5552e'); layer(g, R, GY + 30, 6, '#6a3220');
+    dish(g, W * .2, GY + 4, 22); dish(g, W * .3, GY + 6, 14); grid(g, GY + 40, 'rgba(255,180,120,.08)'); },
+  // 2 Océano: horizonte, plataforma y boyas
+  (g, R) => { sky(g, '#071a33', '#1f5b86', GY); stars(g, R, 30, GY * .5);
+    const se = g.createLinearGradient(0, GY, 0, H); se.addColorStop(0, '#0b4a72'); se.addColorStop(1, '#03142a'); g.fillStyle = se; g.fillRect(0, GY, W, H);
+    g.strokeStyle = 'rgba(160,220,255,.2)'; for (let i = 0; i < 40; i++) { const y = GY + 4 + (R() ** 2) * (H - GY), x = R() * W, w = 6 + (y - GY) * .3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.stroke(); }
+    const px = W * .78; g.fillStyle = '#1a2a3a'; g.fillRect(px - 16, GY - 14, 32, 6); g.strokeStyle = INK; g.beginPath(); g.moveTo(px - 12, GY - 8); g.lineTo(px - 14, GY + 8); g.moveTo(px + 12, GY - 8); g.lineTo(px + 14, GY + 8); g.stroke(); mast(g, px, GY - 14, 22); },
+  // 3 Ártico: hielo, aurora y radomos
+  (g, R) => { sky(g, '#04101f', '#163a52', GY); stars(g, R, 60, GY);
+    for (let k = 0; k < 3; k++) { g.beginPath(); for (let x = 0; x <= W; x += 6) g[x ? 'lineTo' : 'moveTo'](x, GY * (.25 + k * .1) + Math.sin(x * .02 + k) * 14); g.strokeStyle = `hsla(${140 + k * 30},100%,60%,.22)`; g.lineWidth = 10 - k * 2; g.stroke(); }
+    mountains(g, R, GY, 40, '#2a4a62'); layer(g, R, GY, 4, '#cfe6f2'); layer(g, R, GY + 25, 4, '#a8c8dc');
+    for (let i = 0; i < 2; i++) { const x = W * (.2 + i * .15); g.fillStyle = '#e8f4ff'; g.beginPath(); g.arc(x, GY + 2, 9, Math.PI, 0); g.fill(); g.strokeStyle = 'rgba(60,120,160,.5)'; g.stroke(); } },
+  // 4 Cordillera: picos y repetidores
+  (g, R) => { sky(g, '#0a1430', '#3a4a7a', GY); stars(g, R, 40, GY * .6);
+    mountains(g, R, GY - 10, 110, '#26335a', 5); mountains(g, R, GY + 10, 70, '#172242', 6);
+    for (let i = 0; i < 3; i++) mast(g, W * (.15 + i * .35) + R() * 20, GY - 40 - R() * 30, 18); layer(g, R, GY + 30, 6, '#0e1530'); },
+  // 5 Selva: copas de árboles y torre
+  (g, R) => { sky(g, '#071a1c', '#1f4a3a', GY); stars(g, R, 20, GY * .4); clouds(g, R, 6, GY * .3, GY * .6, 'rgba(180,230,220,.06)');
+    for (let l = 0; l < 3; l++) for (let i = 0; i < 26; i++) { const x = R() * W, y = GY - 20 + l * 18 + R() * 10, r = 14 + R() * 14; g.fillStyle = ['#12402c', '#0e3424', '#0a281c'][l]; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill(); g.strokeStyle = 'rgba(120,255,180,.08)'; g.stroke(); }
+    mast(g, W * .7, GY - 25, 50); g.fillStyle = '#07180f'; g.fillRect(0, GY + 40, W, H); },
+  // 6 Estratosfera: nubes debajo, cielo oscuro y curvatura
+  (g, R) => { sky(g, '#020614', '#1a4a8a'); stars(g, R, 50, H * .4);
+    g.fillStyle = 'rgba(120,190,255,.25)'; g.beginPath(); g.ellipse(W / 2, H * 1.9, W * 2, H * 1.2, 0, 0, 6.28); g.fill();
+    clouds(g, R, 30, GY - 10, H, 'rgba(230,240,255,.18)'); clouds(g, R, 20, GY + 20, H, 'rgba(255,255,255,.22)'); },
+  // 7 Órbita baja: la Tierra enorme abajo
+  (g, R) => { sky(g, '#01030a', '#060c1c'); stars(g, R, 140); earthLimb(g, R, H + W * .9, W * 1.25); },
+  // 8 Órbita geoestacionaria: la Tierra entera, pequeña
+  (g, R) => { sky(g, '#01020a', '#04081a'); stars(g, R, 180); earthLimb(g, R, H * .82, W * .26);
+    g.strokeStyle = 'rgba(120,200,255,.15)'; g.setLineDash([3, 5]); g.beginPath(); g.ellipse(W / 2, H * .82, W * .46, W * .12, 0, 0, 6.28); g.stroke(); g.setLineDash([]); },
+  // 9 Luna: regolito, cráteres y la Tierra en el cielo
+  (g, R) => { sky(g, '#000', '#05060c'); stars(g, R, 160, GY); planet(g, W * .8, GY * .4, 16, '#5aa8ff', '#0a2a5a', 'rgba(110,200,255,.5)');
+    layer(g, R, GY, 10, '#6a6a72'); layer(g, R, GY + 26, 6, '#4a4a52'); layer(g, R, GY + 60, 5, '#36363e');
+    for (let i = 0; i < 18; i++) { const x = R() * W, y = GY + 10 + R() * (H - GY), r = 3 + R() * 14 * (y - GY) / (H - GY); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y, r, r * .35, 0, 0, 6.28); g.fill(); g.strokeStyle = 'rgba(220,220,230,.18)'; g.stroke(); }
+    dish(g, W * .25, GY + 6, 16); },
+  // 10 Marte: dunas rojas y cielo color mantequilla
+  (g, R) => { sky(g, '#2a1410', '#c27a4a', GY); stars(g, R, 20, GY * .3); planet(g, W * .2, GY * .35, 5, '#ffffff', '#cfe0ff');
+    mountains(g, R, GY, 40, '#7a3420', 5); layer(g, R, GY + 8, 8, '#a2482a'); layer(g, R, GY + 40, 6, '#7a3018');
+    for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(40,10,5,.35)'; g.beginPath(); g.ellipse(R() * W, GY + 20 + R() * (H - GY), 2 + R() * 4, 1 + R() * 2, 0, 0, 6.28); g.fill(); } dish(g, W * .72, GY + 10, 18); },
+  // 11 Espacio profundo: nebulosa
+  (g, R) => { sky(g, '#020108', '#05020f'); for (let i = 0; i < 10; i++) { const x = R() * W, y = R() * H, r = 60 + R() * 120, h = pick(R, [200, 260, 300, 330]);
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `hsla(${h},90%,55%,.18)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } stars(g, R, 260); },
+];
+const AMBIENT = ['rain', 'dust', 'spray', 'snow', 'snow', 'rain', 'data', 'data', 'data', 'twinkle', 'dust', 'twinkle'];
+let amb = [];
+function buildBg() {
+  GY = H * .8; const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR; const g = c.getContext('2d'); g.scale(DPR, DPR);
+  g.fillStyle = '#030712'; g.fillRect(0, 0, W, H); const R = rng(S.biome * 977 + 13);
+  REGION_ART[S.biome % REGION_ART.length](g, R);
+  // cambio de color en cada vuelta completa de regiones
+  if (S.biome >= 12) { g.globalCompositeOperation = 'hue'; g.fillStyle = `hsla(${(S.biome / 12 | 0) * 90 % 360},70%,50%,.35)`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  const hb = g.createRadialGradient(W / 2, H * .56, 0, W / 2, H * .56, Math.max(W, H) * .7);
+  hb.addColorStop(0, `hsla(${S.hueBase},80%,40%,.16)`); hb.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hb; g.fillRect(0, 0, W, H);
+  // líneas de barrido (scanlines) muy suaves y sombra arriba/abajo para leer la cifra
+  g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+  const t = g.createLinearGradient(0, 0, 0, H); t.addColorStop(0, 'rgba(2,4,10,.55)'); t.addColorStop(.16, 'rgba(2,4,10,0)'); t.addColorStop(.85, 'rgba(2,4,10,0)'); t.addColorStop(1, 'rgba(2,4,10,.6)');
+  g.fillStyle = t; g.fillRect(0, 0, W, H);
+  bgC = c; amb = [];
+}
+function drawBg(dt) {
+  if (!(W > 0 && H > 0)) return;
+  const key = S.biome + ':' + W + ':' + H + ':' + DPR; if (key !== bgKey) { bgKey = key; buildBg(); }
+  if (bgC && bgC.width) cx.drawImage(bgC, 0, 0, W, H);
+  drawFauna(dt);
+  const type = AMBIENT[S.biome % AMBIENT.length], cap = S.cfg.lowfx ? 8 : 30;
+  if (amb.length < cap && Math.random() < dt * (type === 'rain' ? 14 : type === 'dust' || type === 'twinkle' ? 6 : 3)) {
+    const p = { t: type, x: Math.random() * W, y: Math.random() * H, l: 1, ph: Math.random() * 6, r: Math.random() };
+    if (type === 'rain' || type === 'snow') p.y = -8; else if (type === 'data') p.y = H + 5; else if (type === 'spray') p.y = GY + Math.random() * (H - GY);
+    amb.push(p);
+  }
+  for (let i = amb.length - 1; i >= 0; i--) {
+    const p = amb[i]; p.ph += dt;
+    if (p.t === 'rain') { p.y += dt * 260; p.x -= dt * 40; cx.strokeStyle = 'rgba(150,200,255,.3)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x + 2, p.y - 9); cx.stroke(); if (p.y > GY + p.r * (H - GY)) p.l = 0; }
+    else if (p.t === 'snow') { p.y += dt * 20; p.x += Math.sin(p.ph) * dt * 10; cx.fillStyle = 'rgba(220,235,255,.6)'; cx.beginPath(); cx.arc(p.x, p.y, 1.4, 0, 6.28); cx.fill(); if (p.y > H) p.l = 0; }
+    else if (p.t === 'spray') { p.l -= dt * .6; cx.fillStyle = `rgba(200,235,255,${.4 * Math.sin(p.l * Math.PI)})`; cx.fillRect(p.x, p.y, 3, 1); }
+    else if (p.t === 'data') { p.y -= dt * (20 + p.r * 30); const a = .35 * Math.min(1, p.y / H * 2); cx.fillStyle = `hsla(${S.hueBase},100%,75%,${a})`; cx.fillRect(p.x, p.y, 2, 2); if (p.r > .7) cx.fillRect(p.x, p.y + 4, 2, 2); if (p.y < -5) p.l = 0; }
+    else if (p.t === 'dust') { p.l -= dt * .15; p.x += dt * 18; p.y += Math.sin(p.ph) * dt * 4; cx.fillStyle = `rgba(230,180,140,${.35 * p.l})`; cx.beginPath(); cx.arc(p.x, p.y, 1, 0, 6.28); cx.fill(); }
+    else if (p.t === 'twinkle') { p.l -= dt * .4; const a = Math.sin(p.l * Math.PI) * .9; cx.fillStyle = `rgba(235,240,255,${a})`; cx.beginPath(); cx.arc(p.x, p.y, 1.2, 0, 6.28); cx.fill();
+      cx.strokeStyle = `rgba(235,240,255,${a * .5})`; cx.lineWidth = .6; cx.beginPath(); cx.moveTo(p.x - 4, p.y); cx.lineTo(p.x + 4, p.y); cx.moveTo(p.x, p.y - 4); cx.lineTo(p.x, p.y + 4); cx.stroke(); }
+    if (p.l <= 0 || p.x > W + 20 || p.x < -20) amb.splice(i, 1);
+  }
+}
+
+// ====== Equipos de la red: torre, parábola, satélite y dron ======
+function drawShroom(g, m, z) {
+  const h = m.h, ink = 'rgba(5,15,30,.7)', lw = Math.max(.5, z * .06), hi = `hsl(${h},100%,72%)`, mid = `hsl(${h},70%,45%)`;
+  g.lineJoin = 'round';
+  if (m.sp === 0) { // torre de telefonía con tres paneles
+    g.strokeStyle = '#c8d8e8'; g.lineWidth = lw * 1.4; g.beginPath(); g.moveTo(-z * .35, 0); g.lineTo(0, -z * 1.9); g.lineTo(z * .35, 0);
+    for (let k = 1; k < 5; k++) { const y = -z * 1.9 * k / 5, w = z * .35 * (1 - k / 5); g.moveTo(-w, y); g.lineTo(w, y); } g.stroke();
+    g.fillStyle = mid; g.strokeStyle = hi; g.lineWidth = lw; [-1, 0, 1].forEach(s => { g.beginPath(); g.rect(s * z * .32 - z * .09, -z * 1.85, z * .18, z * .5); g.fill(); g.stroke(); });
+    g.fillStyle = '#ff5050'; g.beginPath(); g.arc(0, -z * 2.05, z * .1, 0, 6.28); g.fill();
+  } else if (m.sp === 1) { // parábola de estación terrena
+    g.fillStyle = '#9ab0c4'; g.strokeStyle = ink; g.lineWidth = lw; g.beginPath(); g.moveTo(-z * .4, 0); g.lineTo(-z * .15, -z * .8); g.lineTo(z * .15, -z * .8); g.lineTo(z * .4, 0); g.closePath(); g.fill(); g.stroke();
+    g.save(); g.translate(0, -z * 1.1); g.rotate(-.55);
+    const gr = g.createLinearGradient(-z, 0, z, 0); gr.addColorStop(0, '#f2f7ff'); gr.addColorStop(1, '#8aa2ba');
+    g.beginPath(); g.ellipse(0, 0, z * .95, z * .32, 0, Math.PI, 0); g.fillStyle = gr; g.fill(); g.stroke();
+    g.strokeStyle = '#dfe9f5'; g.beginPath(); g.moveTo(-z * .7, -z * .1); g.lineTo(0, -z * .9); g.lineTo(z * .7, -z * .1); g.stroke();
+    g.fillStyle = hi; g.beginPath(); g.arc(0, -z * .9, z * .1, 0, 6.28); g.fill(); g.restore();
+  } else if (m.sp === 2) { // satélite con paneles solares
+    g.translate(0, -z); g.rotate(-.3);
+    const panel = sx => { g.fillStyle = `hsl(${(h + 200) % 360},70%,28%)`; g.strokeStyle = hi; g.lineWidth = lw; g.beginPath(); g.rect(sx, -z * .32, z * .9, z * .64); g.fill(); g.stroke();
+      g.strokeStyle = `hsla(${h},100%,80%,.45)`; g.beginPath(); for (let k = 1; k < 3; k++) { g.moveTo(sx + z * .3 * k, -z * .32); g.lineTo(sx + z * .3 * k, z * .32); } g.moveTo(sx, 0); g.lineTo(sx + z * .9, 0); g.stroke(); };
+    panel(-z * 1.3); panel(z * .4);
+    g.strokeStyle = '#c8d8e8'; g.beginPath(); g.moveTo(-z * .4, 0); g.lineTo(z * .4, 0); g.stroke();
+    const gb = g.createLinearGradient(0, -z * .4, 0, z * .4); gb.addColorStop(0, '#ffd77a'); gb.addColorStop(1, '#b07a20');
+    g.fillStyle = gb; g.strokeStyle = ink; g.beginPath(); g.rect(-z * .3, -z * .4, z * .6, z * .8); g.fill(); g.stroke();
+    g.fillStyle = '#e8f0f8'; g.beginPath(); g.ellipse(0, -z * .55, z * .28, z * .1, 0, Math.PI, 0); g.fill();
+  } else { // dron cuadricóptero
+    g.translate(0, -z);
+    g.strokeStyle = '#c8d8e8'; g.lineWidth = lw * 1.3; g.beginPath(); g.moveTo(-z * .8, -z * .15); g.lineTo(z * .8, -z * .15); g.stroke();
+    g.fillStyle = `hsla(${h},100%,80%,.35)`; [-.8, .8].forEach(s => { g.beginPath(); g.ellipse(s * z, -z * .25, z * .45, z * .08, 0, 0, 6.28); g.fill(); });
+    g.fillStyle = mid; g.strokeStyle = hi; g.lineWidth = lw; g.beginPath(); g.roundRect ? g.roundRect(-z * .35, -z * .2, z * .7, z * .35, z * .12) : g.rect(-z * .35, -z * .2, z * .7, z * .35); g.fill(); g.stroke();
+    g.strokeStyle = '#c8d8e8'; g.beginPath(); g.moveTo(-z * .25, z * .15); g.lineTo(-z * .35, z * .35); g.moveTo(z * .25, z * .15); g.lineTo(z * .35, z * .35); g.stroke();
+    g.fillStyle = '#7affc0'; g.beginPath(); g.arc(0, 0, z * .07, 0, 6.28); g.fill();
+  }
+}
+
+// ====== Tráfico de cada región: coches, aviones, barcos, aves y satélites ======
+const FAUNA = { 0: ['car', 'car', 'plane'], 1: ['car', 'plane'], 2: ['ship', 'plane'], 3: ['plane'], 4: ['bird', 'bird', 'plane'], 5: ['bird', 'bird'], 6: ['plane'], 7: ['sat', 'sat'], 8: ['sat'], 9: ['sat'], 10: ['rover'], 11: ['sat'] };
+let fauna = [], faunaKey = '';
+function spawnFauna() {
+  fauna = (FAUNA[S.biome % 12] || []).map((t, i) => {
+    const v = (Math.random() < .5 ? -1 : 1);
+    if (t === 'car' || t === 'rover') return { t, x: Math.random() * W, y: GY + 6 + i * 5, v: v * (t === 'rover' ? 4 : 26 + Math.random() * 14), ph: 0 };
+    if (t === 'ship') return { t, x: Math.random() * W, y: GY + 14, v: v * 5, ph: 0 };
+    if (t === 'plane') return { t, x: Math.random() * W, y: H * (.18 + Math.random() * .25), v: v * (20 + Math.random() * 10), ph: 0 };
+    if (t === 'bird') return { t, x: Math.random() * W, y: H * (.3 + Math.random() * .3), v: v * (12 + Math.random() * 8), ph: Math.random() * 6 };
+    return { t, x: Math.random() * W, y: H * (.15 + Math.random() * .6), v: v * (8 + Math.random() * 10), ph: 0 };
+  });
+}
+function drawFauna(dt) {
+  const key = S.biome + ':' + W + ':' + H; if (key !== faunaKey) { faunaKey = key; spawnFauna(); }
+  const g = cx;
+  for (const f of fauna) {
+    f.ph += dt; f.x += f.v * dt; if (f.x < -30) f.x = W + 25; if (f.x > W + 30) f.x = -25;
+    const d = Math.sign(f.v), blink = Math.sin(f.ph * 6) > .6;
+    g.save(); g.translate(f.x, f.y); g.scale(d, 1);
+    if (f.t === 'car') { g.fillStyle = '#1c2a40'; g.fillRect(-6, -3, 12, 3); g.fillRect(-3, -5, 6, 2); g.fillStyle = 'rgba(255,240,200,.9)'; g.fillRect(6, -2.5, 1.5, 1.2); g.fillStyle = 'rgba(255,60,60,.9)'; g.fillRect(-7, -2.5, 1, 1.2);
+      g.fillStyle = 'rgba(255,240,200,.12)'; g.beginPath(); g.moveTo(7, -2); g.lineTo(26, -5); g.lineTo(26, 2); g.fill(); }
+    else if (f.t === 'rover') { g.fillStyle = '#c8b8a0'; g.fillRect(-5, -6, 10, 3); g.fillStyle = '#222'; [-4, 0, 4].forEach(x => { g.beginPath(); g.arc(x, -1.5, 1.6, 0, 6.28); g.fill(); }); g.strokeStyle = '#c8b8a0'; g.beginPath(); g.moveTo(3, -6); g.lineTo(3, -10); g.stroke(); }
+    else if (f.t === 'ship') { g.fillStyle = '#2a3a4a'; g.beginPath(); g.moveTo(-14, -4); g.lineTo(14, -4); g.lineTo(10, 1); g.lineTo(-12, 1); g.fill(); g.fillStyle = '#d8e0e8'; g.fillRect(-8, -8, 7, 4); g.fillStyle = '#c84a3a'; g.fillRect(2, -10, 9, 6);
+      g.strokeStyle = 'rgba(200,230,255,.3)'; g.beginPath(); g.moveTo(-14, 1); g.lineTo(-30, 2); g.stroke(); }
+    else if (f.t === 'plane') { g.fillStyle = 'rgba(200,215,235,.8)'; g.beginPath(); g.moveTo(9, 0); g.quadraticCurveTo(6, -1.5, -8, -1); g.lineTo(-8, 1); g.quadraticCurveTo(6, 1.5, 9, 0); g.fill();
+      g.beginPath(); g.moveTo(1, 0); g.lineTo(-3, 5); g.lineTo(-1, 0); g.moveTo(1, 0); g.lineTo(-3, -4); g.lineTo(-1, 0); g.moveTo(-6, 0); g.lineTo(-9, -4); g.lineTo(-8, 0); g.fill();
+      g.strokeStyle = 'rgba(220,230,255,.12)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-9, 0); g.lineTo(-60, 0); g.stroke(); if (blink) { g.fillStyle = '#ff4040'; g.fillRect(-3, 4, 1.5, 1.5); } }
+    else if (f.t === 'bird') { const w = Math.sin(f.ph * 9) * 3; g.strokeStyle = 'rgba(20,30,40,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-5, -w); g.quadraticCurveTo(-2, -1, 0, 0); g.quadraticCurveTo(2, -1, 5, -w); g.stroke(); }
+    else if (f.t === 'sat') { g.fillStyle = 'rgba(120,160,220,.8)'; g.fillRect(-7, -1.5, 5, 3); g.fillRect(2, -1.5, 5, 3); g.fillStyle = '#e0c070'; g.fillRect(-2, -2, 4, 4); if (blink) { g.fillStyle = '#7af'; g.fillRect(-.5, -4, 1, 1); } }
+    g.restore();
+  }
+}
+// ====== Toques ======
+function toWorld(px, py) { return [(px - W / 2) / cam, (py - H * .56) / cam]; }
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const v = tapVal(); S.n = ladd(S.n, v); S.tot = ladd(S.tot, v); S.taps++; S.st.taps++;
+  ripples.push({ x, y, r: 0, a: 1 });
+  if (!S.cfg.nofloat) floats.push({ x, y, t: '+' + fmt(v), a: 1 });
+  for (let i = 0; i < (S.cfg.lowfx ? 4 : 14); i++) { const an = Math.random() * 6.28, sp = 1 + Math.random() * 3.5; parts.push({ x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 1, l: 1, h: (S.hueBase + Math.random() * 60) % 360 }); }
+  grow(3);
+  const [wx, wy] = toWorld(x, y);
+  let best = null, bd = 1e9; for (let i = Math.max(0, segs.length - 800); i < segs.length; i++) { const s = segs[i], d = (s.x2 - wx) ** 2 + (s.y2 - wy) ** 2; if (d < bd) { bd = d; best = i; } }
+  if (best !== null) pulses.push({ i: best, f: 0, h: S.hueBase, big: true });
+  if (navigator.vibrate) navigator.vibrate(5);
+});
+
+// ====== Dibujo ======
+let growAcc = 0;
+function draw(now, dt) {
+  const r = totalRate(), owned = S.gens.reduce((a, b) => a + b, 0);
+  if (owned > 0) growAcc += dt * Math.min(80, Math.sqrt(owned) * 2 + Math.max(0, r) * 1.5);
+  if (growAcc >= 1) { grow(growAcc | 0); growAcc -= growAcc | 0; }
+  if (owned > 0 && segs.length && Math.random() < dt * Math.min(S.cfg.lowfx ? 4 : 30,1 + owned * .3)) {
+    const i = Math.max(0, segs.length - 1 - ((Math.random() * segs.length) | 0));
+    pulses.push({ i, f: 0, h: gHue(segs[i].t) });
+  }
+  const target = Math.min(1.6, (Math.min(W, H) * .46) / maxR);
+  cam += (target - cam) * Math.min(1, dt * 1.5);
+
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBg(dt);
+  // la red completa vive en su propio lienzo y solo se repinta cuando crece o cambia el zoom
+  if (netC.width !== cv.width || netC.height !== cv.height || segs.length - netLen >= (S.cfg.eco ? 6 : 2) || (segs.length !== netLen && now - netT > 600)
+      || Math.abs(cam - netCam) / cam > .012 || netKey !== S.hueBase + ':' + S.cfg.lowfx) renderNet(now);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'lighter'; cx.drawImage(netC, 0, 0);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.save(); cx.translate(W / 2, H * .56); cx.scale(cam, cam);
+  cx.lineCap = 'round';
+  // segmentos recién nacidos brillan
+  for (let i = Math.max(0, segs.length - 120); i < segs.length; i++) {
+    const s = segs[i], age = (now - s.b) / 700; if (age > 1 || age < 0) continue;
+    cx.strokeStyle = `hsla(${gHue(s.t)},100%,85%,${1 - age})`; cx.lineWidth = 2.2;
+    cx.beginPath(); cx.moveTo(s.x1, s.y1); cx.lineTo(s.x2, s.y2); cx.stroke();
+  }
+  drawDynamic(now, dt);
+}
+const netC = document.createElement('canvas'), nx = netC.getContext('2d');
+let netLen = -1, netCam = 0, netKey = '', netT = 0;
+function renderNet(now) {
+  netC.width = cv.width; netC.height = cv.height; netLen = segs.length; netCam = cam; netKey = S.hueBase + ':' + S.cfg.lowfx; netT = now;
+  const cx = nx; // mismo código de dibujo, sobre el lienzo de la red
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.translate(W / 2, H * .56); cx.scale(cam, cam);
+  cx.lineCap = 'butt'; cx.globalCompositeOperation = 'lighter';
+  const groups = {};
+  // agrupadas por nivel y por grosor: los enlaces troncales (cerca del núcleo) son más gruesos
+  for (const s of segs) (groups[s.t + '_' + (s.d < 6 ? 0 : s.d < 18 ? 1 : 2)] ||= []).push(s);
+  for (const key in groups) {
+    const [t, b] = key.split('_'), h = gHue(+t), arr = groups[key], wf = [2.6, 1.6, 1][b] / cam ** .3;
+    cx.beginPath(); for (const s of arr) { cx.moveTo(s.x1, s.y1); cx.lineTo(s.x2, s.y2); }
+    if (!S.cfg.lowfx) { cx.strokeStyle = `hsla(${h},90%,55%,.10)`; cx.lineWidth = 4.5 * wf; cx.stroke(); }
+    cx.strokeStyle = `hsla(${h},100%,${b == 0 ? 76 : 66}%,${b == 0 ? .85 : .7})`; cx.lineWidth = 1.1 * wf; cx.stroke();
+    if (b == 0) { cx.strokeStyle = `hsla(${h},100%,92%,.35)`; cx.lineWidth = .5; cx.stroke(); } // núcleo brillante del troncal
+  }
+  // nodos de la red: pequeños cuadrados en cada salto y en las puntas
+  for (let i = 0; i < segs.length; i += 2) { const s = segs[i]; cx.fillStyle = `hsla(${gHue(s.t)},100%,80%,.55)`; cx.fillRect(s.x2 - 1.2, s.y2 - 1.2, 2.4, 2.4); }
+  for (const t of tips) { cx.strokeStyle = `hsla(${gHue(t.t)},100%,85%,.9)`; cx.lineWidth = 1 / cam ** .3; cx.strokeRect(t.x - 2.5, t.y - 2.5, 5, 5); }
+}
+// halos de luz pre-renderizados (crear degradados en cada fotograma es muy caro)
+const glowCache = new Map();
+function glow(h, l = 92) {
+  const k = (h | 0) + ':' + l; let c = glowCache.get(k); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `hsla(${h},100%,${l}%,1)`); gr.addColorStop(.35, `hsla(${h},100%,${Math.max(55, l - 20)}%,.45)`); gr.addColorStop(1, `hsla(${h},100%,55%,0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); glowCache.set(k, c); return c;
+}
+function drawGlow(g, h, x, y, r, a = 1, l) { g.globalAlpha = a; g.drawImage(glow(h, l), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
+function drawDynamic(now, dt) {
+  cx.globalCompositeOperation = 'lighter';
+  // paquetes de datos viajando al centro
+  for (let j = pulses.length - 1; j >= 0; j--) {
+    const p = pulses[j]; p.f += dt * (p.big ? 14 : 8);
+    while (p.f >= 1 && p.i >= 0) { p.f -= 1; p.i = segs[p.i].p; }
+    if (p.i < 0 || !segs[p.i]) { pulses.splice(j, 1); continue; }
+    const s = segs[p.i], x = s.x2 + (s.x1 - s.x2) * p.f, y = s.y2 + (s.y1 - s.y2) * p.f, rr = p.big ? 5 : 3;
+    drawGlow(cx, p.h, x, y, rr * 2.5);
+  }
+  if (pulses.length > 160) pulses.splice(0, pulses.length - 160);
+  // núcleo
+  const pr = 10 + Math.sin(now / 400) * 2;
+  drawGlow(cx, S.hueBase, 0, 0, pr * 3, .9, 90);
+  // ondas de compra: anillos de luz que salen del núcleo
+  for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.r += dt * 260 / cam; w.a -= dt * 1.1; if (w.a <= 0) { waves.splice(i, 1); continue; }
+    cx.strokeStyle = `hsla(${w.h},100%,72%,${w.a * .8})`; cx.lineWidth = 3 * w.a / cam; cx.beginPath(); cx.arc(0, 0, w.r, 0, 6.28); cx.stroke();
+    cx.strokeStyle = `hsla(${w.h},100%,90%,${w.a * .5})`; cx.lineWidth = 1 / cam; cx.beginPath(); cx.arc(0, 0, w.r * .92, 0, 6.28); cx.stroke(); }
+  cx.globalCompositeOperation = 'source-over';
+  // setas
+  for (const m of shrooms) {
+    m.s = Math.max(0, Math.min(1, (now - m.b) / 900)); if (!m.s) continue; const e = 1 - (1 - m.s) ** 3, z = m.z * e / Math.max(.6, cam ** .5) * 2.1;
+    const sw = Math.sin(now / 900 + m.ph) * .08;
+    cx.save(); cx.translate(m.x, m.y); cx.rotate(sw);
+    if (m.s < 1) { drawGlow(cx, m.h, 0, -z, z * 2.4, .35, 70); drawShroom(cx, m, z); }
+    else {
+      const k = DPR * cam; // la seta ya crecida se pinta una vez en su propia imagen
+      if (!m.c || Math.abs(m.cz - z) / z > .06 || m.ck !== k) {
+        const sz = Math.ceil(z * 5), c = m.c || document.createElement('canvas'); c.width = c.height = Math.max(2, Math.ceil(sz * k)); const g = c.getContext('2d');
+        g.setTransform(k, 0, 0, k, 0, 0); g.translate(sz / 2, sz * .7); g.globalCompositeOperation = 'lighter'; drawGlow(g, m.h, 0, -z, z * 2.4, .35, 70); g.globalCompositeOperation = 'source-over'; drawShroom(g, m, z);
+        m.c = c; m.cz = z; m.ck = k; m.csz = sz;
+      }
+      cx.drawImage(m.c, -m.csz / 2, -m.csz * .7, m.csz, m.csz);
+    }
+    cx.restore();
+  }
+  cx.restore();
+  // efectos de pantalla
+  cx.globalCompositeOperation = 'lighter';
+  for (let i = ripples.length - 1; i >= 0; i--) { const q = ripples[i]; q.r += dt * 160; q.a -= dt * 2; if (q.a <= 0) { ripples.splice(i, 1); continue; }
+    cx.strokeStyle = `hsla(${S.hueBase},100%,75%,${q.a})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 6.28); cx.stroke(); }
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .04; p.vx *= .97; p.l -= dt * 1.4; if (p.l <= 0) { parts.splice(i, 1); continue; }
+    cx.fillStyle = `hsla(${p.h},100%,75%,${p.l})`; cx.beginPath(); cx.arc(p.x, p.y, 2.2 * p.l + .5, 0, 6.28); cx.fill(); }
+  cx.globalCompositeOperation = 'source-over';
+  cx.textAlign = 'center'; cx.font = '700 17px -apple-system, system-ui';
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.y -= dt * 50; f.a -= dt * 1.1; if (f.a <= 0) { floats.splice(i, 1); continue; }
+    cx.fillStyle = `hsla(${S.hueBase},100%,85%,${f.a})`; cx.fillText(f.t, f.x, f.y - 14); }
+}
+
+// ====== UI ======
+const $ = id => document.getElementById(id);
+document.querySelectorAll('.bar:not(.auto) button').forEach(b => b.onclick = () => { document.querySelectorAll('.bar:not(.auto) button').forEach(x => x.classList.remove('on')); b.classList.add('on'); buyAmt = b.dataset.b; });
+let tt; function toast(h) { const t = $('toast'); t.innerHTML = h; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
+
+function card(el, h, icon) { el.className = 'card'; el.style.setProperty('--h', h);
+  el.innerHTML = `<div class="fill"></div><div class="art">${ic(icon)}</div><div class="frame"></div><div class="ico">${ic(icon)}</div><div class="info"><div class="name"></div><div class="sub"></div><div class="ms"><i></i></div></div><div class="right"><div class="own"></div><div class="cost"></div></div>`; return el; }
+let tab = 'red';
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); tab = b.dataset.t;
+  ['red', 'arbol', 'stats', 'cfg'].forEach(t => $('t-' + t).hidden = t !== tab); ui();
+});
+// ====== Árbol de espectro: mapa ilustrado ======
+// posición de cada nodo en el mapa (x %, y %), crece de abajo (raíz) hacia arriba
+const TPOS = { raiz: [50, 82], toque: [18, 58], auto: [50, 54], hito: [82, 58], here: [18, 33], veloz: [62, 30], pared: [82, 10], sueno: [32, 10] };
+const THUE = { raiz: 140, toque: 320, here: 35, sueno: 230, auto: 190, hito: 15, veloz: 170, pared: 275 };
+let tSel = 'raiz';
+$('tree').innerHTML = `<div id="tmap"><svg id="tlinks" preserveAspectRatio="none" viewBox="0 0 100 100"></svg><div id="tdeco"></div></div><div id="tdetail" class="card"><div class="fill"></div><div class="art"></div><div class="frame"></div><div class="ico"></div><div class="info"><div class="name"></div><div class="sub"></div><div class="lvl"></div></div><button id="tbuy"></button><ol class="lvls"></ol></div>`;
+{ // decoración: anillos y esporas flotando en el fondo del mapa
+  let d = ''; for (let i = 0; i < 26; i++) d += `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${-Math.random() * 6}s;--s:${.5 + Math.random()}"></i>`;
+  $('tdeco').innerHTML = d;
+}
+const tNodes = {};
+TREE.forEach(t => {
+  const b = document.createElement('button'), [x, y] = TPOS[t.id];
+  b.className = 'tnode'; b.style.cssText = `left:${x}%;top:${y}%;--h:${THUE[t.id]}`;
+  b.innerHTML = `<svg class="tring" viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="29"/><circle class="pr" cx="32" cy="32" r="29" pathLength="100"/></svg><span class="tm">${ic(t.i)}</span><span class="tlv"></span><span class="tlock">${ic('lock')}</span><span class="tname">${t.n}</span>`;
+  b.onclick = () => { tSel = t.id; treeUI(); };
+  $('tmap').appendChild(b); tNodes[t.id] = b;
+});
+function buyNode(t) {
+  if (t.req && !T(t.req)) return toast(`Necesitas <b>${TREE.find(x => x.id === t.req).n}</b>`);
+  if (t.max && T(t.id) >= t.max) return;
+  const c = treeCost(t); if (S.spores < c - 1e-9) return;
+  S.spores = lsub(S.spores, Math.min(c, S.spores)); S.tree[t.id] = T(t.id) + 1;
+  toast(`<b>${t.n}</b><br>nivel ${T(t.id)}`); burst($('tdetail'));
+  const n = tNodes[t.id]; n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash');
+  for (let i = 0; i < 3; i++) sprout(0); save(); treeUI();
+}
+$('tbuy').onclick = () => buyNode(TREE.find(t => t.id === tSel));
+function treeUI() {
+  $('spav').innerHTML = `<b>${ic('espectro', 'big')}${fmt(S.spores)}</b><small>MHz de espectro libres · bonus pasivo ×${fmt(sporeMult())} por las ${fmt(S.sporesTot)} ganadas</small>`;
+  // hifas que conectan los nodos
+  let paths = '';
+  TREE.forEach(t => {
+    if (!t.req) return; const [x1, y1] = TPOS[t.req], [x2, y2] = TPOS[t.id], my = (y1 + y2) / 2;
+    const st = T(t.id) ? 'own' : T(t.req) ? 'open' : 'shut', d = `M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`;
+    paths += `<path class="lk ${st}" style="--h:${THUE[t.id]}" d="${d}"/>` + (st === 'own' ? `<path class="lk flow" style="--h:${THUE[t.id]}" d="${d}"/>` : '');
+  });
+  $('tlinks').innerHTML = paths;
+  TREE.forEach(t => {
+    const b = tNodes[t.id], lv = T(t.id), c = treeCost(t), locked = t.req && !T(t.req), maxed = t.max && lv >= t.max, ok = !locked && !maxed && S.spores >= c - 1e-9;
+    b.classList.toggle('own', lv > 0); b.classList.toggle('ok', ok); b.classList.toggle('locked', !!locked); b.classList.toggle('sel', t.id === tSel); b.classList.toggle('maxed', !!maxed);
+    b.querySelector('.tlv').textContent = lv ? lv : '';
+    b.querySelector('.pr').style.strokeDasharray = `${t.max ? lv / t.max * 100 : lv ? 100 : 0} 100`;
+  });
+  const t = TREE.find(x => x.id === tSel), d = $('tdetail'), lv = T(t.id), c = treeCost(t), locked = t.req && !T(t.req), maxed = t.max && lv >= t.max, ok = !locked && !maxed && S.spores >= c - 1e-9;
+  d.style.setProperty('--h', THUE[t.id]);
+  if (d._id !== t.id) { d._id = t.id; d.querySelector('.ico').innerHTML = ic(t.i); d.querySelector('.art').innerHTML = ic(t.i); }
+  d.querySelector('.name').innerHTML = (locked ? ic('lock', 's') : '') + t.n;
+  d.querySelector('.sub').textContent = t.d;
+  const ol = d.querySelector('.lvls'); ol.hidden = !t.lv;
+  if (t.lv) { // listas largas: se muestra una ventana alrededor del nivel actual
+    const row = i => `<li class="${i < lv ? 'got' : i === lv ? 'next' : ''}"><b>${i + 1}</b><span>${t.lv[i]}</span>${i === lv && !locked ? '<em>siguiente</em>' : ''}</li>`;
+    const n = t.lv.length; let a = 0, z = n;
+    if (n > 7) { a = Math.max(0, Math.min(lv - 1, n - 5)); z = a + 5; }
+    let h = a > 0 ? `<li class="got more"><b>✓</b><span>${a} ${a === 1 ? 'nivel completado' : 'niveles completados'}</span></li>` : '';
+    for (let i = a; i < z; i++) h += row(i);
+    if (z < n) h += (z < n - 1 ? '<li class="more"><b>⋯</b><span></span></li>' : '') + row(n - 1);
+    ol.innerHTML = h;
+  }
+  d.querySelector('.lvl').textContent = locked ? `Requiere ${TREE.find(x => x.id === t.req).n}` : `Nivel ${lv}${t.max ? ' de ' + t.max : ''}`;
+  const btn = $('tbuy'); btn.disabled = !ok;
+  btn.innerHTML = maxed ? 'Completo' : locked ? ic('lock', 's') + 'Bloqueado' : `<span>${lv ? 'Mejorar' : 'Aprender'}</span><small>${ic('espectro', 's')}${fmt(c)}</small>`;
+  d.classList.toggle('ok', ok);
+}
+const dur = s => { s = Math.floor(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
+function statsUI() {
+  const st = S.st, rows = [
+    ['Datos en esta región', fmt(S.tot)], ['Datos en total', fmt(ladd(S.allTime, S.tot))],
+    ['Producción actual', fmt(totalRate()) + ' /s'], ['Mejor producción', fmt(st.best) + ' /s'],
+    ['Toques', st.taps.toLocaleString('es')], ['Equipos desplegados', st.bought.toLocaleString('es')],
+    ['Nodos destacados', st.shrooms.toLocaleString('es')], ['Relanzamientos', st.prest],
+    ['Espectro ganado en total', fmt(S.sporesTot)], ['Región actual', biomeName()],
+    ['Tiempo en esta región', dur((Date.now() - S.runStart) / 1000)], ['Región más rápida', st.fastest === null ? '—' : dur(st.fastest)],
+    ['Mejor región', fmt(st.bestRun) + ' datos'], ['Tiempo jugado', dur(st.time)],
+    ['Jugando desde', new Date(st.start).toLocaleDateString('es')],
+  ];
+  $('stats').innerHTML = rows.map(([a, b]) => `<div class="row"><span>${a}</span><span>${b}</span></div>`).join('');
+}
+const OPT = { sci: ['Sufijos', 'Científica'], lowfx: ['Altos', 'Bajos'], nofloat: ['Sí', 'No'], eco: ['No', 'Sí'] };
+function cfgUI() { document.querySelectorAll('.opt').forEach(b => b.textContent = OPT[b.dataset.k][+S.cfg[b.dataset.k]]); }
+document.querySelectorAll('.opt').forEach(b => b.onclick = () => { S.cfg[b.dataset.k] = !S.cfg[b.dataset.k]; cfgUI(); save(); if (b.dataset.k === 'eco') { document.body.classList.toggle('eco', S.cfg.eco); resize(); } });
+document.body.classList.toggle('eco', S.cfg.eco);
+cfgUI();
+// ====== Compra automática (se desbloquea con Red autoorganizada) ======
+const autoBtn = (id, key, lv) => $(id).onclick = () => {
+  if (T('auto') < lv) return toast(`Desbloquea <b>Red autoorganizada ${lv}</b><br>en el árbol de espectro`);
+  S.cfg[key] = !S.cfg[key]; save();
+};
+autoBtn('ag', 'autoGen', 1); autoBtn('au', 'autoUp', 2); autoBtn('ap', 'autoPres', 5);
+const BUDGETS = [1, .5, .25, .1], PRES = [1, 2, 10, 100];
+const cycleBtn = (id, key, lv, n) => $(id).onclick = () => {
+  if (T('auto') < lv) return toast(`Desbloquea <b>Red autoorganizada ${lv}</b><br>en el árbol de espectro`);
+  S.cfg[key] = ((S.cfg[key] || 0) + 1) % n; save();
+};
+cycleBtn('abud', 'budget', 4, BUDGETS.length); cycleBtn('athr', 'presThr', 5, PRES.length);
+function autoUI() {
+  const lv = T('auto');
+  [['ag', 'autoGen', 1, 'Red'], ['au', 'autoUp', 2, 'Mejoras'], ['ap', 'autoPres', 5, 'Relanzar']].forEach(([id, key, need, nm]) => {
+    const b = $(id), on = lv >= need && S.cfg[key];
+    b.innerHTML = lv < need ? ic('lock', 's') + nm : `${ic('son', 's')}${nm} <em>${on ? 'sí' : 'no'}</em>`;
+    b.classList.toggle('on', on); b.style.opacity = lv < need ? .5 : 1;
+  });
+  $('abud').innerHTML = lv < 4 ? ic('lock', 's') + 'Presupuesto' : `Gasta <em>${BUDGETS[S.cfg.budget || 0] * 100}%</em>`;
+  $('abud').style.opacity = lv < 4 ? .5 : 1;
+  $('athr').innerHTML = lv < 5 ? ic('lock', 's') + 'Umbral' : `Al ganar <em>×${PRES[S.cfg.presThr || 0]}</em>`;
+  $('athr').style.opacity = lv < 5 ? .5 : 1;
+  $('autoRow2').hidden = lv < 3; // la 2ª fila aparece cuando ya vas avanzado
+}
+let autoAcc = 0;
+function autoBuy(dt) {
+  const lv = T('auto');
+  if (!lv || (autoAcc += dt) < (lv >= 6 ? 0 : lv >= 3 ? .5 : 1)) return; autoAcc = 0;
+  // Nv5: esporular automáticamente cuando ganarías ≥ X veces tus esporas totales
+  if (lv >= 5 && S.cfg.autoPres) {
+    const p = pending(), need = S.sporesTot === NEG ? NEG : S.sporesTot + L(PRES[S.cfg.presThr || 0]);
+    if (p > NEG && p >= need) { doPrestige(); return; }
+  }
+  // Nv4: presupuesto. Se aparta lo que no se puede gastar y se devuelve al final
+  const pct = lv >= 4 ? BUDGETS[S.cfg.budget || 0] : 1;
+  const keep = pct < 1 ? S.n + L(1 - pct) : NEG;
+  if (keep > NEG) S.n = lsub(S.n, keep);
+  const prev = buyAmt; buyAmt = 'max';
+  if (S.cfg.autoGen) { let vis = 0; while ((S.gens[vis] || 0) > 0) vis++;
+    for (let k = vis; k >= 0; k--) if (S.n >= bulk(k).cost - 1e-9) genEl(k).onclick(); }
+  buyAmt = prev;
+  if (S.cfg.autoUp && lv >= 2) UPS.forEach((u, i) => { if (S.n >= u.c(S.ups[u.id])) upEls[i].onclick(); });
+  if (keep > NEG) S.n = ladd(S.n, keep);
+}
+var wiping = false;
+$('wipe').onclick = () => {
+  if (!confirm('¿Borrar TODA la partida? Perderás datos, espectro, árbol, estadísticas y ajustes.')) return;
+  if (!confirm('Última confirmación: esto no se puede deshacer. ¿Borrar todo?')) return;
+  wiping = true; localStorage.removeItem('orbita-ntn'); location.reload();
+};
+const upEls = UPS.map((u, i) => { const b = card(document.createElement('button'), (S.hueBase + 180 + i * 40) % 360, u.i); b.querySelector('.ms').remove();
+  b.onclick = () => { const c = u.c(S.ups[u.id]); if (S.n >= c) { S.n = lsub(S.n, c); S.ups[u.id]++; burst(b); } }; $('ups').appendChild(b); return b; });
+const genEls = [];
+function genEl(k) {
+  if (genEls[k]) return genEls[k];
+  const [nm, icKey] = tierName(k), b = card(document.createElement('button'), 0, icKey);
+  b.onclick = () => {
+    const { cnt, cost } = bulk(k);
+    if (S.n >= cost - 1e-9) {
+      const before = S.gens[k] || 0;
+      S.n = lsub(S.n, Math.min(cost, S.n)); S.gens[k] = before + cnt; S.st.bought += cnt;
+      const ms = Math.floor(S.gens[k] / 25) - Math.floor(before / 25);
+      if (!before) { toast(`<b>${nm}</b><br>desbloqueado`); for (let i = 0; i < 6; i++) tips.push({ x: 0, y: 0, a: Math.random() * 6.28, p: -1, t: k, d: 0 }); }
+      for (let i = 0; i < Math.min(ms, 5); i++) sprout(k);
+      if (ms) toast(`${nm}: producción ×2 (${Math.floor(S.gens[k] / 25) * 25})`);
+      if (Math.random() < .25) sprout(k);
+      grow(cnt * 2); burst(b);
+    }
+  };
+  $('gens').appendChild(b); return genEls[k] = b;
+}
+function burst(b) {
+  const now = performance.now(); if (b._fx && now - b._fx < 220) return; b._fx = now; // sin saturar con la compra automática
+  const h = parseFloat(b.style.getPropertyValue('--h')) || S.hueBase;
+  b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+  const sw = document.createElement('div'); sw.className = 'sweep'; b.appendChild(sw); setTimeout(() => sw.remove(), 650);
+  const ico = b.querySelector('.ico');
+  if (ico) {
+    const pop = document.createElement('div'); pop.className = 'pop'; pop.innerHTML = ic(pick(Math.random, ['leo', 'espectro', 'antena'])); ico.appendChild(pop); setTimeout(() => pop.remove(), 950);
+    const cxp = ico.offsetLeft + ico.offsetWidth / 2, cyp = ico.offsetTop + ico.offsetHeight / 2;
+    for (let i = 0; i < 12; i++) { const sp = document.createElement('i'), a = Math.random() * 6.28, d = 20 + Math.random() * 40;
+      sp.className = 'spark'; sp.style.cssText = `left:${cxp}px;top:${cyp}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d * .6}px;--sh:${(h + Math.random() * 60 - 30 + 360) % 360}`;
+      b.appendChild(sp); setTimeout(() => sp.remove(), 750); }
+  }
+  waves.push({ r: 0, a: 1, h });
+  for (let i = 0; i < 6 && segs.length; i++) pulses.push({ i: segs.length - 1 - ((Math.random() * Math.min(segs.length, 300)) | 0), f: 0, h, big: true });
+  for (let i = 0; i < 10; i++) parts.push({ x: W / 2 + (Math.random() - .5) * 40, y: H - 10, vx: (Math.random() - .5) * 3, vy: -2 - Math.random() * 3, l: 1, h: (h + Math.random() * 60) % 360 });
+}
+
+$('prestige').onclick = () => {
+  const p = pending(); if (p === NEG) return;
+  if (!confirm(`¿Relanzar? Desmontas la red pero ganas ${fmt(p)} MHz de espectro (+10% producción cada uno, y puedes gastarlos en el árbol) y despliegas en una nueva región.`)) return;
+  doPrestige();
+};
+function doPrestige() {
+  const p = pending(); if (p === NEG) return;
+  const st = S.st, runT = (Date.now() - S.runStart) / 1000;
+  st.prest++; if (S.tot > st.bestRun) st.bestRun = S.tot; if (st.fastest === null || runT < st.fastest) st.fastest = runT;
+  const biome = S.biome + 1;
+  S = Object.assign(fresh(), { spores: ladd(S.spores, p), sporesTot: ladd(S.sporesTot, p), biome, hueBase: (190 + biome * 67) % 360,
+    allTime: ladd(S.allTime, S.tot), tree: S.tree, st, cfg: S.cfg });
+  if (T('here')) S.n = 1 + 1.5 * T('here');
+  genEls.forEach(e => e.remove()); genEls.length = 0; resetNet(); save();
+  toast(`Nueva región<br><b>${biomeName()}</b>`);
+}
+const biomeName = () => BIOMES[S.biome % BIOMES.length] + (S.biome >= BIOMES.length ? ' ' + roman(Math.floor(S.biome / BIOMES.length) + 1) : '');
+
+function ui() {
+  document.documentElement.style.setProperty('--hue', S.hueBase);
+  $('amount').textContent = fmt(S.n);
+  const r = totalRate(); if (r > NEG) $('rate').textContent = fmt(r) + ' /s  ·  toque ' + fmt(tapVal());
+  $('biome').innerHTML = ic('globo', 's') + biomeName();
+  $('spores').innerHTML = S.sporesTot > NEG ? ic('espectro', 's') + fmt(S.spores) + ' MHz · ×' + fmt(sporeMult()) : '';
+  UPS.forEach((u, i) => { const b = upEls[i], c = u.c(S.ups[u.id]), ok = S.n >= c;
+    b.querySelector('.name').textContent = u.n; b.querySelector('.sub').textContent = u.d;
+    b.querySelector('.own').textContent = S.ups[u.id]; b.querySelector('.cost').textContent = fmt(c);
+    b.classList.toggle('ok', ok); b.classList.toggle('no', !ok); b.querySelector('.fill').style.width = Math.min(100, 10 ** (S.n - c) * 100) + '%'; });
+  // tiers visibles: los poseídos + el siguiente
+  let vis = 0; while ((S.gens[vis] || 0) > 0) vis++;
+  for (let k = 0; k <= vis; k++) {
+    const b = genEl(k), own = S.gens[k] || 0, { cnt, cost } = bulk(k), ok = S.n >= cost - 1e-9, [nm] = tierName(k);
+    b.style.setProperty('--h', gHue(k));
+    const hidden = !own && S.n < cost - 1.5;
+    b.classList.toggle('locked', hidden);
+    b.querySelector('.name').textContent = hidden ? '? ? ?' : nm;
+    b.querySelector('.sub').textContent = own ? fmt(genRate(k)) + ' /s' : '+' + fmt(G(k).p0 + globalMult()) + ' /s cada uno';
+    b.querySelector('.own').textContent = own;
+    b.querySelector('.cost').textContent = (cnt > 1 ? '×' + cnt + ' ' : '') + fmt(cost);
+    b.querySelector('.ms i').style.width = (own % 25) / 25 * 100 + '%';
+    b.classList.toggle('ok', ok); b.classList.toggle('no', !ok);
+    b.querySelector('.fill').style.width = Math.min(100, 10 ** (S.n - cost) * 100) + '%';
+  }
+  $('dot').style.display = TREE.some(t => (!t.req || T(t.req)) && !(t.max && T(t.id) >= t.max) && S.spores >= treeCost(t) - 1e-9) ? 'block' : 'none';
+  autoUI();
+  if (tab === 'arbol') treeUI();
+  if (tab === 'stats') statsUI();
+  const p = pending();
+  $('psub').textContent = p > NEG ? `Ganarías ${fmt(p)} MHz · nueva región` : `Necesitas ${fmt(7)} datos totales`;
+  $('prestige').classList.toggle('ok', p > NEG); $('prestige').classList.toggle('no', p === NEG);
+}
+
+// ====== Bucle ======
+let last = performance.now(), uiAcc = 0, saveAcc = 0;
+let lastTouch = performance.now();
+addEventListener('pointerdown', () => { lastTouch = performance.now(); }, { capture: true, passive: true });
+function loop(now) {
+  // Ahorro de batería: 30 fps, y 12 fps si no tocas la pantalla en 20 s
+  if (S.cfg.eco) { const idle = now - lastTouch > 20000, minMs = idle ? 1000 / 12 : 1000 / 30;
+    if (now - last < minMs - 4) { requestAnimationFrame(loop); return; } }
+  const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now;
+  if (Number.isNaN(S.n)) S.n = NEG; if (Number.isNaN(S.tot)) S.tot = NEG;
+  const r = totalRate(); if (r > NEG) { const g = r + L(dt); S.n = ladd(S.n, g); S.tot = ladd(S.tot, g); }
+  S.st.time += dt; if (r > S.st.best) S.st.best = r;
+  autoBuy(dt);
+  requestAnimationFrame(loop); // primero, para que un error nunca congele el juego
+  if (cv.clientWidth !== W || cv.clientHeight !== H) resize(); // iOS puede cambiar el tamaño al abrir la app
+  try { draw(now, dt); } catch (e) { console.error(e); }
+  if ((uiAcc += dt) > (S.cfg.eco ? .25 : .1)) { uiAcc = 0; try { ui(); } catch (e) { console.error(e); } }
+  if ((saveAcc += dt) > 5) { saveAcc = 0; save(); }
+}
+// regenerar la red al cargar según lo que ya tienes
+S.gens.forEach((n, k) => { if (n) for (let i = 0; i < 3; i++) tips.push({ x: 0, y: 0, a: Math.random() * 6.28, p: -1, t: k, d: 0 }); });
+grow(Math.min(MAXSEG, S.gens.reduce((a, b) => a + b, 0) * 6 + S.taps * 3));
+for (let i = 0; i < Math.min(30, S.gens.reduce((a, b, k) => a + Math.floor(b / 25), 0)); i++) sprout(i % Math.max(1, S.gens.length));
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { const dt = Math.min((Date.now() - S.last) / 1000, offCap()), r = totalRate(); if (dt > 30 && r > NEG) { const g = r + L(dt); S.n = ladd(S.n, g); S.tot = ladd(S.tot, g); toast('Mientras no estabas<br><b>+' + fmt(g) + '</b> datos'); } } });
+addEventListener('pagehide', save);
+requestAnimationFrame(loop);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+</script>
+</body>
+</html>
